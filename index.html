@@ -120,6 +120,10 @@
   .card h3 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
   .card p { margin: 0; color: var(--muted); font-size: 14.5px; flex: 1; }
   .card .go { margin-top: 14px; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .card .thumb { display: block; width: calc(100% + 36px); max-width: none; height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin: -18px -18px 14px; border-radius: 11px 11px 0 0; border-bottom: 1px solid var(--line); background: var(--line); }
+  .card .cover { float: left; width: 72px; height: auto; margin: 0 14px 6px 0; border-radius: 3px; box-shadow: 0 2px 6px rgba(40,30,50,.18); }
+  .card:has(.cover) { display: block; }
+  .card:has(.cover) .go { display: block; clear: both; padding-top: 10px; }
   .card.static .go { color: var(--muted); font-weight: 500; }
   .tag {
     align-self: flex-start; font-size: 11px; font-weight: 600; letter-spacing: .08em;
@@ -207,6 +211,8 @@
    EDIT EVERYTHING ON THIS PAGE RIGHT HERE.
    To add something: copy one { ... } line, paste it into the right
    section, and change the words. Leave link as "" if there's no link.
+   img: a 16:9 picture shown across the top of the card (e.g. "/thumbs/zippy.jpg").
+   cover: a book cover shown small beside the text (e.g. "/covers/bravo-juliet.jpg").
    ===================================================================== */
 const SECTIONS = [
   {
@@ -231,11 +237,11 @@ const SECTIONS = [
     title: "Utilities",
     sub: "Small, free tools for everyday use.",
     items: [
-      { title: "Dave's Daily Dashboard", tag: "Start page", link: "/daylight/",
+      { title: "Dave's Daily Dashboard", tag: "Start page", link: "/daylight/", img: "/thumbs/daves-daily-dashboard.jpg",
         text: "A browser start page packed with daily widgets: weather, air, tides, sun, moon, night sky, almanac, horoscope and tarot." },
-      { title: "Free Tarot Readings", tag: "Tarot", link: "/tarot-table/",
+      { title: "Free Tarot Readings", tag: "Tarot", link: "/tarot-table/", img: "/thumbs/free-tarot-readings.jpg",
         text: "Shuffle, cut and deal a full 78-card tarot deck by different traditions, with upright and reversed meanings and a reading guide." },
-      { title: "Fingerprint Inspector", tag: "Browser extension", link: "/fingerprint-inspector/",
+      { title: "Fingerprint Inspector", tag: "Browser extension", link: "/fingerprint-inspector/", img: "/thumbs/fingerprint-inspector.jpg",
         text: "See the fingerprint your browser gives off and which fingerprinting tricks each site uses. Free and open source; a vibecoded hobby project, use at your own risk." },
     ]
   },
@@ -244,23 +250,23 @@ const SECTIONS = [
     title: "Games",
     sub: "Free to play in your browser, on desktop or phone.",
     items: [
-      { title: "Zippy", tag: "Arcade", link: "/zippy/",
+      { title: "Zippy", tag: "Arcade", link: "/zippy/", img: "/thumbs/zippy.jpg",
         text: "A remake of a game I wrote in BASIC in 1999. Dodge the angry balls, grab pellets, survive the storm." },
-      { title: "Freddy Flames", tag: "Arcade", link: "/freddy-flames/",
+      { title: "Freddy Flames", tag: "Arcade", link: "/freddy-flames/", img: "/thumbs/freddy-flames.jpg",
         text: "Recreation of a lost 1983 arcade game coded by my father, Lee Feuling." },
-      { title: "Lift Protocol", tag: "Action", link: "/lift-protocol/",
+      { title: "Lift Protocol", tag: "Action", link: "/lift-protocol/", img: "/thumbs/lift-protocol.jpg",
         text: "An Elevator Action–style spy game with a 70s feel." },
-      { title: "All-Range", tag: "Flight", link: "/all-range/",
+      { title: "All-Range", tag: "Flight", link: "/all-range/", img: "/thumbs/all-range.jpg",
         text: "Free-flight 3D dogfighter. Clear the carrier's fighters from the sky; a new map every day." },
-      { title: "QUACK", tag: "Shooter", link: "/quack/",
+      { title: "QUACK", tag: "Shooter", link: "/quack/", img: "/thumbs/quack.jpg",
         text: "Old-school FPS where every enemy is a duck and your only weapon is bread." },
-      { title: "Bunker Buster", tag: "Shooter", link: "/bunker-buster/",
+      { title: "Bunker Buster", tag: "Shooter", link: "/bunker-buster/", img: "/thumbs/bunker-buster.jpg",
         text: "Speedrun-style first-person shooter. Get in, blow it up, get out fast." },
-      { title: "Skyline Snackers", tag: "Arcade", link: "/skyline-snackers/",
+      { title: "Skyline Snackers", tag: "Arcade", link: "/skyline-snackers/", img: "/thumbs/skyline-snackers.jpg",
         text: "Monster parody of the giant-monster city smashers. Play as Cthulhu, Lanky Hank or Chronomunch." },
-      { title: "Grain & Ember", tag: "Sandbox", link: "/grain-and-ember/",
+      { title: "Grain & Ember", tag: "Sandbox", link: "/grain-and-ember/", img: "/thumbs/grain-and-ember.jpg",
         text: "Falling-sand toy: paint earth, sand, water, oil and fire and watch them interact." },
-      { title: "TABLE (WIP)", tag: "Co-op project", link: "/table/",
+      { title: "TABLE (WIP)", tag: "Co-op project", link: "/table/", img: "/thumbs/table.jpg",
         text: "Disrupt tiny little elves who do their best to keep the table neat. Co-developed by David and Paul." },
     ]
   },
@@ -299,6 +305,8 @@ for (const sec of shown) {
   jump.insertAdjacentHTML("beforeend", `<a href="#${sec.id}">${esc(sec.title)}</a>`);
   const cards = sec.items.map(it => {
     const inner = `
+      ${it.img ? `<img class="thumb" src="${esc(it.img)}" alt="" loading="lazy" width="640" height="360">` : ""}
+      ${it.cover ? `<img class="cover" src="${esc(it.cover)}" alt="" loading="lazy">` : ""}
       ${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ""}
       <h3>${esc(it.title)}</h3>
       <p>${esc(it.text || "")}</p>
