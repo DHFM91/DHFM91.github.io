@@ -203,7 +203,7 @@
 </main>
 
 <footer>
-  <div class="wrap">© <span id="year"></span> David Feuling · DHF Media</div>
+  <div class="wrap">© 2009-2027 David Feuling · DHF Media</div>
 </footer>
 
 <script>
@@ -244,9 +244,9 @@ const SECTIONS = [
       { title: "Fingerprint Inspector", tag: "Browser extension", link: "/fingerprint-inspector/", img: "/thumbs/fingerprint-inspector.jpg",
         text: "See the fingerprint your browser gives off and which fingerprinting tricks each site uses. Free and open source; a vibecoded hobby project, use at your own risk." },
       { title: "NetHack Savestates", tag: "NetHack tool", link: "/nethack-savestates/", img: "/thumbs/nethack-savestates.jpg",
-        text: "Checkpoint and restore your NetHack 5.0 saves to save-split a game, segmented-speedrun style. Handles several characters, roster checkpoints, safe bulk cleanup and one-click backups. Runs locally in Chrome or Edge; setup steps on the page. Unofficial and mostly untested; use at your own risk." },
+        text: "Checkpoint and restore NetHack 5.0 saves to save-split a game. Runs locally in Chrome or Edge. Unofficial; use at your own risk." },
       { title: "NetHack Map Reader", tag: "NetHack tool", link: "/nethack-savestates/map-reader.html", img: "/thumbs/nethack-map-reader.jpg",
-        text: "Open a NetHack 5.0 save file to see the full map of every level visited, which stairs you've found, a route to the way down, and alarms for branch levels like the Mines, Sokoban and the Quest portal. Read-only and offline; contains spoilers. Unofficial and mostly untested." },
+        text: "Open a NetHack 5.0 save to see every level's map, the stairs and branch levels. Read-only; spoilers. Unofficial." },
     ]
   },
   {
@@ -327,7 +327,6 @@ for (const sec of shown) {
     </section>`);
 }
 if (!GITHUB_VIEW) jump.insertAdjacentHTML("beforeend", `<a href="#credits">Credits &amp; Contact</a>`);
-document.getElementById("year").textContent = new Date().getFullYear();
 
 /* ---- QR code generator (byte mode, error correction M, versions 1–10) ---- */
 const makeQR = (() => {
