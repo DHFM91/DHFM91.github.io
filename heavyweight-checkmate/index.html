@@ -1267,7 +1267,10 @@ class Unit{
 // A registered scene must leave the attacker standing next to or on the victim's square.
 const CUSTOM = {};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches; if(calm)S.battles='quick';
-const scene=new T3.Scene(), renderer=new T3.WebGLRenderer({antialias:true,canvas:document.getElementById('view')});
+const scene=new T3.Scene();
+let renderer;
+try{renderer=new T3.WebGLRenderer({antialias:true,canvas:document.getElementById('view')});}
+catch(e){document.getElementById('say').textContent='This browser has 3D graphics (WebGL) turned off, and the game needs it. Turn on hardware acceleration in the browser settings, or try another browser.';throw e;}
 renderer.outputEncoding=T3.sRGBEncoding;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T3.PCFSoftShadowMap;
 renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
 const camera=new T3.PerspectiveCamera(34,1,.1,120);
