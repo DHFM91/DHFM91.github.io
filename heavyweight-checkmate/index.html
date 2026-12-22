@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heavyweight Checkmate</title>
+<meta name="description" content="Animated 3D chess where every capture is a fight. Pick any team for either side, play the computer at five skill levels or a friend on one screen.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lilita+One&display=swap">
+<style>
+:root{color-scheme:light;--sky:#2f62d9;--deep:#16307a;--pop:#ffd42e}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:var(--sky);color:#fff;font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);height:100dvh}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{grid-area:1/1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px;padding:12px 18px 8px;background:var(--deep)}
+h1{font:400 28px/1.05 "Lilita One",Figtree,sans-serif;margin:0}#say{font-weight:600;margin:0}
+#stage{grid-area:2/1;position:relative;overflow:hidden}#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}#view:focus-visible{outline-offset:-4px}
+nav{grid-area:3/1;display:flex;flex-wrap:wrap;gap:8px;padding:10px 18px;background:var(--deep)}
+.b{min-height:44px;padding:8px 14px;border:0;border-radius:10px;background:#ffffff24;color:#fff;font-weight:600}.b:hover{background:#ffffff3d}.b:disabled{opacity:.45;cursor:default}
+.b[aria-expanded=true],.b[aria-pressed=true],.b.main{background:var(--pop);color:#16131f}
+aside{grid-area:2/2;width:360px;background:#fff;color:#1b1a26;display:flex;flex-direction:column;padding:16px 16px 0;overflow:hidden}
+aside h2{font:400 24px/1.1 "Lilita One",Figtree,sans-serif;margin:0}.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+aside .b{background:#ecebf3;color:#1b1a26}aside .b[aria-pressed=true]{background:#1b1a26;color:#fff}
+aside p{margin:6px 0 10px}#tiers{display:flex;gap:6px;margin:8px 0}#tiers .b{flex:1;padding:8px 4px}
+aside input[type=search],aside select{width:100%;min-height:44px;padding:8px 12px;border:2px solid #c9c7d6;border-radius:10px;background:#fff}
+#rows{flex:1;overflow-y:auto;margin:8px -16px 0;padding:0 16px 20px}#rows h3{font-size:16px;margin:18px 0 6px}#rows h3 span{color:#6a6880;font-weight:400}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:start;border:0;border-radius:10px;padding:9px 12px;background:none}.row:hover{background:#f1f0f7}.row.on{background:var(--pop)}
+.row b{font-weight:600}.row small{grid-column:1/-1;font-size:14px;color:#55536a}.row.on small{color:#2b2838}.row i{font:600 13px/1.7 Figtree,sans-serif;padding:0 8px;border-radius:6px;align-self:start}
+.t1{background:#1b1a26;color:#fff}.t2{background:#d6d4e4;color:#1b1a26}.t3{color:#55536a}
+.body{flex:1;overflow-y:auto;margin:10px -16px 0;padding:0 16px 8px}.body h3{font-size:16px;margin:14px 0 6px}.teams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.team{min-height:48px;border:2px solid #dcdae6;border-radius:10px;background:#fff;padding:5px 4px;font-size:14px;font-weight:600}.team i{display:block;height:10px;border-radius:5px;margin:0 4px 3px;box-shadow:0 0 0 1px #0002}.team:hover{border-color:#8d8aa3}.team[aria-pressed=true]{border-color:#1b1a26;background:var(--pop)}
+aside .n{font-size:14px;color:#55536a;margin:6px 0 8px}.two{display:flex;gap:6px;margin-top:12px}.two .b{flex:1;padding:8px 6px}.go{padding:10px 0 14px}.go .b{width:100%;background:#1b1a26;color:#fff;font-size:18px;min-height:50px}
+#p-start label,#p-options label{display:block;font-weight:600;margin:0 0 12px}#p-start .c,#p-options .c{display:flex;gap:10px;align-items:center;min-height:44px;margin:0}.c input{width:22px;height:22px;accent-color:#1b1a26}
+#p-options,#p-moves{overflow-y:auto;padding-bottom:20px}#log{margin:10px 0;padding-inline-start:36px;white-space:pre-wrap;font-size:17px}
+#back{position:absolute;left:14px;top:14px}
+#promo{position:absolute;inset:auto 0 24px;margin:auto;width:max-content;max-width:94%;background:#fff;color:#1b1a26;border-radius:14px;padding:14px 16px;text-align:center}#promo p{margin:0 0 8px;font-weight:700}#promo div{display:flex;gap:8px}#promo .b{background:#1b1a26}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body:not([data-panel=""])[data-panel]{grid-template-columns:minmax(0,1fr) 360px}body[data-panel]:not([data-panel=""]) :is(header,nav){grid-column:1/-1}
+@media(max-width:700px){h1{font-size:23px}header{padding:9px 14px 6px}nav{padding:8px 10px;gap:6px}nav .b{padding:8px 10px;font-size:15px}
+body[data-panel]:not([data-panel=""]){grid-template:auto minmax(0,1fr) minmax(0,46dvh) auto/minmax(0,1fr)}body[data-panel]:not([data-panel=""]) nav{grid-area:4/1}body[data-panel=start]{grid-template-rows:auto minmax(0,1fr) minmax(0,56dvh) auto!important}aside{grid-area:3/1;width:auto}}
+</style></head><body data-panel="">
+<header><h1>Heavyweight Checkmate</h1><p id="say" role="status">Setting up the board</p></header>
+<main id="stage"><canvas id="view" tabindex="0" aria-label="Chess board. Arrow keys move the cursor, Enter selects and moves, drag to turn the board."></canvas>
+<button id="back" class="b main" hidden>Back to game</button><div id="live" aria-live="polite"></div>
+<div id="promo" role="dialog" aria-label="Promote pawn" hidden><p>Promote the pawn to</p><div><button class="b" data-r="q">Queen</button><button class="b" data-r="r">Rook</button><button class="b" data-r="b">Bishop</button><button class="b" data-r="n">Knight</button></div></div></main>
+<aside id="p-start" hidden><div class="top"><h2>New game</h2><button class="b close">Close</button></div>
+<div class="body"><label>Players<select id="m-mode"><option value="cpu">You against the computer</option><option value="two">Two players, one screen</option><option value="watch">Computer against computer</option></select></label>
+<label id="w-side">You play<select id="m-side"><option value="w">Light side, moves first</option><option value="b">Dark side, moves second</option></select></label>
+<label id="w-turn" class="c"><input type="checkbox" id="m-turnBoard">Turn the board to face each player</label>
+<h3 id="h-w"></h3><div class="teams" id="t-w"></div><p class="n" id="n-w"></p>
+<h3 id="h-b"></h3><div class="teams" id="t-b"></div><p class="n" id="n-b"></p>
+<div class="two"><button class="b" id="m-swap">Swap sides</button><button class="b" id="m-random">Random matchup</button></div><p class="n" id="pairs"></p>
+<label>Arena<select id="m-arena"></select></label>
+<label id="w-level">Computer skill<select id="m-level"></select></label></div>
+<div class="go"><button class="b" id="m-start">Start game</button></div></aside>
+<aside id="p-list" hidden><div class="top"><h2>Animation list</h2><button class="b close">Close</button></div><p id="count"></p>
+<input type="search" id="find" placeholder="Search, for example queen or en passant" aria-label="Search animations"><div id="tiers"><button class="b" data-t="0" aria-pressed="true">All</button><button class="b" data-t="1" aria-pressed="false">Core</button><button class="b" data-t="2" aria-pressed="false">Next</button><button class="b" data-t="3" aria-pressed="false">Deluxe</button></div>
+<button class="b" id="swap"></button><div id="rows"></div></aside>
+<aside id="p-options" hidden><div class="top"><h2>Options</h2><button class="b close">Close</button></div><p></p>
+<label>Arena<select id="arena"></select></label>
+<label>Computer skill<select id="level"></select></label>
+<label>Battle scenes<select id="battles"><option value="full">Full, with fight camera</option><option value="quick">Quick, on the board</option><option value="off">Off, plain captures</option></select></label>
+<label>Animation speed<select id="speed"><option value="0.5">Half</option><option value="1">Normal</option><option value="1.5">Fast</option><option value="2.5">Very fast</option></select></label>
+<label class="c"><input type="checkbox" id="turnBoard">Turn the board between two players</label><label class="c"><input type="checkbox" id="rings">Side rings under the pieces</label><label class="c"><input type="checkbox" id="labels">Letters above the pieces</label><label class="c"><input type="checkbox" id="sound">Sound</label></aside>
+<aside id="p-moves" hidden><div class="top"><h2>Moves</h2><button class="b close">Close</button></div><ol id="log"></ol><button class="b" id="resign">Surrender</button></aside>
+<nav><button class="b" id="b-start" aria-expanded="false">New game</button><button class="b" id="undo">Undo</button><button class="b" id="flip">Flip board</button><button class="b" id="b-list" aria-expanded="false">Animation list</button><button class="b" id="b-options" aria-expanded="false">Options</button><button class="b" id="b-moves" aria-expanded="false">Moves</button></nav>
+<script src="three.min.js"></script>
+<script>
+// Chess rules engine and AI with no dependencies and no DOM access.
+// Everything lives inside makeEngine() so the source can be inlined in a
+// <script> tag or turned into a Web Worker blob with makeEngine.toString().
+//
+// Squares are 0..63 where 0 = a8 and 63 = h1 (row * 8 + col, row 0 on top).
+// Pieces are single characters: 'PNBRQK' white, 'pnbrqk' black, '' empty.
+function makeEngine() {
+  'use strict';
+
+  var START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+  // ---------------------------------------------------------------------------
+  // Geometry tables
+  // ---------------------------------------------------------------------------
+
+  // For each square, the squares reachable by one step of each offset.
+  function stepTable(offsets) {
+    var table = [];
+    for (var sq = 0; sq < 64; sq++) {
+      var list = [];
+      for (var i = 0; i < offsets.length; i++) {
+        var r = (sq >> 3) + offsets[i][0], c = (sq & 7) + offsets[i][1];
+        if (r >= 0 && r < 8 && c >= 0 && c < 8) list.push(r * 8 + c);
+      }
+      table.push(list);
+    }
+    return table;
+  }
+
+  // For each square, one array of squares per sliding direction.
+  function rayTable(dirs) {
+    var table = [];
+    for (var sq = 0; sq < 64; sq++) {
+      var rays = [];
+      for (var i = 0; i < dirs.length; i++) {
+        var ray = [];
+        var r = (sq >> 3) + dirs[i][0], c = (sq & 7) + dirs[i][1];
+        while (r >= 0 && r < 8 && c >= 0 && c < 8) {
+          ray.push(r * 8 + c);
+          r += dirs[i][0];
+          c += dirs[i][1];
+        }
+        if (ray.length) rays.push(ray);
+      }
+      table.push(rays);
+    }
+    return table;
+  }
+
+  var ORTHO = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  var DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  var KNIGHT = stepTable([[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]);
+  var KING = stepTable(ORTHO.concat(DIAG));
+  var ROOK_RAYS = rayTable(ORTHO);
+  var BISHOP_RAYS = rayTable(DIAG);
+  // Squares a pawn of the given color attacks from each square.
+  var PAWN_ATT = { w: stepTable([[-1, -1], [-1, 1]]), b: stepTable([[1, -1], [1, 1]]) };
+
+  // Castling rights are a 4-bit mask: 1 = K, 2 = Q, 4 = k, 8 = q.
+  var CASTLE_CHARS = 'KQkq';
+  // Rights that survive when a piece leaves or lands on a square.
+  var CASTLE_MASK = [];
+  for (var s = 0; s < 64; s++) CASTLE_MASK.push(15);
+  CASTLE_MASK[60] = 12; CASTLE_MASK[63] = 14; CASTLE_MASK[56] = 13;
+  CASTLE_MASK[4] = 3; CASTLE_MASK[7] = 11; CASTLE_MASK[0] = 7;
+
+  function colorOf(p) { return p === '' ? '' : (p < 'a' ? 'w' : 'b'); }
+  function other(color) { return color === 'w' ? 'b' : 'w'; }
+  function squareName(sq) { return 'abcdefgh'[sq & 7] + (8 - (sq >> 3)); }
+  function squareIndex(name) {
+    return (8 - Number(name[1])) * 8 + 'abcdefgh'.indexOf(name[0]);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Zobrist hashing (used only by the search)
+  // ---------------------------------------------------------------------------
+
+  var seed = 0x2545f491;
+  function rand32() { // xorshift, fixed seed so hashes are reproducible
+    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+    return seed | 0;
+  }
+  function randPair() { return [rand32(), rand32()]; }
+  var Z_PIECE = {};
+  'PNBRQKpnbrqk'.split('').forEach(function (p) {
+    Z_PIECE[p] = [];
+    for (var i = 0; i < 64; i++) Z_PIECE[p].push(randPair());
+  });
+  var Z_TURN = randPair(), Z_CASTLE = [], Z_EP = [];
+  for (var i = 0; i < 16; i++) Z_CASTLE.push(randPair());
+  for (var j = 0; j < 8; j++) Z_EP.push(randPair());
+
+  // Is there an enemy pawn standing ready to capture on the en passant square?
+  function epCapturable(pos) {
+    if (pos.ep < 0) return false;
+    var from = PAWN_ATT[other(pos.turn)][pos.ep];
+    var pawn = pos.turn === 'w' ? 'P' : 'p';
+    for (var i = 0; i < from.length; i++) if (pos.b[from[i]] === pawn) return true;
+    return false;
+  }
+
+  function computeHash(pos) {
+    var h1 = 0, h2 = 0;
+    function mix(z) { h1 ^= z[0]; h2 ^= z[1]; }
+    for (var sq = 0; sq < 64; sq++) if (pos.b[sq]) mix(Z_PIECE[pos.b[sq]][sq]);
+    if (pos.turn === 'b') mix(Z_TURN);
+    mix(Z_CASTLE[pos.castle]);
+    if (epCapturable(pos)) mix(Z_EP[pos.ep & 7]);
+    pos.h1 = h1;
+    pos.h2 = h2;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Internal mutable position
+  // ---------------------------------------------------------------------------
+
+  function toPos(state) {
+    var castle = 0;
+    for (var i = 0; i < 4; i++) if (state.castle.indexOf(CASTLE_CHARS[i]) >= 0) castle |= 1 << i;
+    var pos = {
+      b: state.b.slice(), turn: state.turn, castle: castle, ep: state.ep,
+      half: state.half, wk: state.b.indexOf('K'), bk: state.b.indexOf('k'), h1: 0, h2: 0
+    };
+    computeHash(pos);
+    return pos;
+  }
+
+  function isAttacked(b, sq, by) {
+    var white = by === 'w';
+    var pawn = white ? 'P' : 'p', knight = white ? 'N' : 'n', king = white ? 'K' : 'k';
+    var rook = white ? 'R' : 'r', bishop = white ? 'B' : 'b', queen = white ? 'Q' : 'q';
+    var i, k, list, rays, ray, p;
+    // A pawn of color `by` attacks sq from where the other color's pawn would attack.
+    list = PAWN_ATT[white ? 'b' : 'w'][sq];
+    for (i = 0; i < list.length; i++) if (b[list[i]] === pawn) return true;
+    list = KNIGHT[sq];
+    for (i = 0; i < list.length; i++) if (b[list[i]] === knight) return true;
+    list = KING[sq];
+    for (i = 0; i < list.length; i++) if (b[list[i]] === king) return true;
+    rays = ROOK_RAYS[sq];
+    for (i = 0; i < rays.length; i++) {
+      ray = rays[i];
+      for (k = 0; k < ray.length; k++) {
+        p = b[ray[k]];
+        if (p !== '') { if (p === rook || p === queen) return true; break; }
+      }
+    }
+    rays = BISHOP_RAYS[sq];
+    for (i = 0; i < rays.length; i++) {
+      ray = rays[i];
+      for (k = 0; k < ray.length; k++) {
+        p = b[ray[k]];
+        if (p !== '') { if (p === bishop || p === queen) return true; break; }
+      }
+    }
+    return false;
+  }
+
+  function posInCheck(pos, color) {
+    var k = color === 'w' ? pos.wk : pos.bk;
+    return k >= 0 && isAttacked(pos.b, k, other(color));
+  }
+
+  function mkMove(from, to, piece, captured, capSq, promo, flag) {
+    return { from: from, to: to, piece: piece, captured: captured, capSq: capSq, promo: promo, flag: flag };
+  }
+
+  // Pseudo-legal moves (may leave the mover's own king in check).
+  // With noisyOnly set, only captures and queen promotions are produced.
+  function generate(pos, noisyOnly) {
+    var b = pos.b, turn = pos.turn, white = turn === 'w', out = [];
+
+    function add(from, to, flag, promo) {
+      var t = b[to];
+      out.push(mkMove(from, to, b[from], t, t ? to : -1, promo || '', flag || ''));
+    }
+    function addPawn(from, to, flag) {
+      if (to < 8 || to >= 56) {
+        add(from, to, flag, 'q');
+        if (!noisyOnly) { add(from, to, flag, 'r'); add(from, to, flag, 'b'); add(from, to, flag, 'n'); }
+      } else {
+        add(from, to, flag);
+      }
+    }
+    function addStep(from, list) {
+      for (var i = 0; i < list.length; i++) {
+        var t = b[list[i]];
+        if (t === '') { if (!noisyOnly) add(from, list[i]); }
+        else if (colorOf(t) !== turn) add(from, list[i]);
+      }
+    }
+    function addSlide(from, rays) {
+      for (var i = 0; i < rays.length; i++) {
+        var ray = rays[i];
+        for (var k = 0; k < ray.length; k++) {
+          var t = b[ray[k]];
+          if (t === '') { if (!noisyOnly) add(from, ray[k]); continue; }
+          if (colorOf(t) !== turn) add(from, ray[k]);
+          break;
+        }
+      }
+    }
+
+    for (var from = 0; from < 64; from++) {
+      var p = b[from];
+      if (p === '' || (p < 'a') !== white) continue;
+      var type = p.toLowerCase();
+      if (type === 'p') {
+        var dir = white ? -8 : 8, one = from + dir;
+        if (one >= 0 && one < 64 && b[one] === '') {
+          if (!noisyOnly || one < 8 || one >= 56) addPawn(from, one);
+          var startRow = white ? 6 : 1;
+          if (!noisyOnly && (from >> 3) === startRow && b[one + dir] === '') add(from, one + dir, 'double');
+        }
+        var att = PAWN_ATT[turn][from];
+        for (var i = 0; i < att.length; i++) {
+          var to = att[i];
+          if (b[to] !== '') {
+            if (colorOf(b[to]) !== turn) addPawn(from, to);
+          } else if (to === pos.ep) {
+            var capSq = to - dir;
+            if (b[capSq] === (white ? 'p' : 'P'))
+              out.push(mkMove(from, to, p, b[capSq], capSq, '', 'ep'));
+          }
+        }
+      } else if (type === 'n') {
+        addStep(from, KNIGHT[from]);
+      } else if (type === 'b') {
+        addSlide(from, BISHOP_RAYS[from]);
+      } else if (type === 'r') {
+        addSlide(from, ROOK_RAYS[from]);
+      } else if (type === 'q') {
+        addSlide(from, ROOK_RAYS[from]);
+        addSlide(from, BISHOP_RAYS[from]);
+      } else {
+        addStep(from, KING[from]);
+        var home = white ? 60 : 4;
+        if (!noisyOnly && from === home) {
+          var rights = white ? pos.castle : pos.castle >> 2;
+          var enemy = other(turn), rook = white ? 'R' : 'r';
+          // King side: squares between are empty; king may not start in,
+          // pass through, or land on an attacked square.
+          if ((rights & 1) && b[home + 3] === rook && b[home + 1] === '' && b[home + 2] === '' &&
+              !isAttacked(b, home, enemy) && !isAttacked(b, home + 1, enemy) && !isAttacked(b, home + 2, enemy))
+            add(from, home + 2, 'castleK');
+          if ((rights & 2) && b[home - 4] === rook && b[home - 1] === '' && b[home - 2] === '' && b[home - 3] === '' &&
+              !isAttacked(b, home, enemy) && !isAttacked(b, home - 1, enemy) && !isAttacked(b, home - 2, enemy))
+            add(from, home - 2, 'castleQ');
+        }
+      }
+    }
+    return out;
+  }
+
+  // Apply a move in place. Returns the data unmake() needs.
+  function make(pos, m) {
+    var b = pos.b;
+    var undo = { castle: pos.castle, ep: pos.ep, half: pos.half, h1: pos.h1, h2: pos.h2 };
+    var h1 = pos.h1, h2 = pos.h2;
+    function mix(z) { h1 ^= z[0]; h2 ^= z[1]; }
+
+    if (epCapturable(pos)) mix(Z_EP[pos.ep & 7]);
+    mix(Z_CASTLE[pos.castle]);
+
+    if (m.captured) { b[m.capSq] = ''; mix(Z_PIECE[m.captured][m.capSq]); }
+    var placed = m.promo ? (pos.turn === 'w' ? m.promo.toUpperCase() : m.promo) : m.piece;
+    b[m.from] = '';
+    b[m.to] = placed;
+    mix(Z_PIECE[m.piece][m.from]);
+    mix(Z_PIECE[placed][m.to]);
+
+    if (m.flag === 'castleK' || m.flag === 'castleQ') {
+      var rf = m.flag === 'castleK' ? m.from + 3 : m.from - 4;
+      var rt = m.flag === 'castleK' ? m.from + 1 : m.from - 1;
+      var rook = b[rf];
+      b[rt] = rook; b[rf] = '';
+      mix(Z_PIECE[rook][rf]);
+      mix(Z_PIECE[rook][rt]);
+    }
+    if (m.piece === 'K') pos.wk = m.to;
+    else if (m.piece === 'k') pos.bk = m.to;
+
+    pos.castle &= CASTLE_MASK[m.from] & CASTLE_MASK[m.to];
+    pos.ep = m.flag === 'double' ? (m.from + m.to) >> 1 : -1;
+    pos.half = (m.captured || m.piece === 'P' || m.piece === 'p') ? 0 : pos.half + 1;
+    pos.turn = other(pos.turn);
+
+    mix(Z_TURN);
+    mix(Z_CASTLE[pos.castle]);
+    if (epCapturable(pos)) mix(Z_EP[pos.ep & 7]);
+    pos.h1 = h1;
+    pos.h2 = h2;
+    return undo;
+  }
+
+  function unmake(pos, m, undo) {
+    var b = pos.b;
+    pos.turn = other(pos.turn);
+    b[m.from] = m.piece;
+    b[m.to] = '';
+    if (m.captured) b[m.capSq] = m.captured;
+    if (m.flag === 'castleK' || m.flag === 'castleQ') {
+      var rf = m.flag === 'castleK' ? m.from + 3 : m.from - 4;
+      var rt = m.flag === 'castleK' ? m.from + 1 : m.from - 1;
+      b[rf] = b[rt]; b[rt] = '';
+    }
+    if (m.piece === 'K') pos.wk = m.from;
+    else if (m.piece === 'k') pos.bk = m.from;
+    pos.castle = undo.castle;
+    pos.ep = undo.ep;
+    pos.half = undo.half;
+    pos.h1 = undo.h1;
+    pos.h2 = undo.h2;
+  }
+
+  function isLegal(pos, m) {
+    var mover = pos.turn;
+    var undo = make(pos, m);
+    var ok = !posInCheck(pos, mover);
+    unmake(pos, m, undo);
+    return ok;
+  }
+
+  function legalFrom(pos) {
+    return generate(pos, false).filter(function (m) { return isLegal(pos, m); });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Public rules API (states are plain JSON and are never mutated)
+  // ---------------------------------------------------------------------------
+
+  function placement(b) {
+    var rows = [];
+    for (var r = 0; r < 8; r++) {
+      var row = '', gap = 0;
+      for (var c = 0; c < 8; c++) {
+        var p = b[r * 8 + c];
+        if (p === '') { gap++; continue; }
+        if (gap) { row += gap; gap = 0; }
+        row += p;
+      }
+      rows.push(row + (gap || ''));
+    }
+    return rows.join('/');
+  }
+
+  // Repetition key: the first four FEN fields. The en passant square counts
+  // only when an en passant capture is actually legal.
+  function positionKey(state) {
+    var ep = '-';
+    if (state.ep >= 0) {
+      var pos = toPos(state);
+      var real = generate(pos, true).some(function (m) { return m.flag === 'ep' && isLegal(pos, m); });
+      if (real) ep = squareName(state.ep);
+    }
+    return placement(state.b) + ' ' + state.turn + ' ' + (state.castle || '-') + ' ' + ep;
+  }
+
+  function newState(fenString) {
+    var parts = (fenString || START_FEN).trim().split(/\s+/);
+    var b = [];
+    parts[0].split('/').forEach(function (row) {
+      row.split('').forEach(function (ch) {
+        if (ch >= '1' && ch <= '8') for (var i = 0; i < Number(ch); i++) b.push('');
+        else b.push(ch);
+      });
+    });
+    if (b.length !== 64) throw new Error('Bad FEN: ' + fenString);
+    var state = {
+      b: b,
+      turn: parts[1] === 'b' ? 'b' : 'w',
+      castle: parts[2] && parts[2] !== '-' ? parts[2] : '',
+      ep: parts[3] && parts[3] !== '-' ? squareIndex(parts[3]) : -1,
+      half: parts[4] ? Number(parts[4]) : 0,
+      full: parts[5] ? Number(parts[5]) : 1,
+      hist: []
+    };
+    state.hist.push(positionKey(state));
+    return state;
+  }
+
+  function fen(state) {
+    return placement(state.b) + ' ' + state.turn + ' ' + (state.castle || '-') + ' ' +
+      (state.ep >= 0 ? squareName(state.ep) : '-') + ' ' + state.half + ' ' + state.full;
+  }
+
+  function legalMoves(state, from) {
+    var moves = legalFrom(toPos(state));
+    if (from === undefined || from === null) return moves;
+    return moves.filter(function (m) { return m.from === from; });
+  }
+
+  // The move must be one returned by legalMoves() for this state.
+  function apply(state, move) {
+    var pos = toPos(state);
+    make(pos, move);
+    var castle = '';
+    for (var i = 0; i < 4; i++) if (pos.castle & (1 << i)) castle += CASTLE_CHARS[i];
+    var next = {
+      b: pos.b, turn: pos.turn, castle: castle, ep: pos.ep, half: pos.half,
+      full: state.full + (state.turn === 'b' ? 1 : 0), hist: []
+    };
+    // A capture or pawn move makes every earlier position unreachable.
+    next.hist = pos.half === 0 ? [] : state.hist.slice();
+    next.hist.push(positionKey(next));
+    return next;
+  }
+
+  function attackers(state, sq, byColor) {
+    var b = state.b, out = [];
+    function match(from, types) {
+      var p = b[from];
+      if (p !== '' && colorOf(p) === byColor && types.indexOf(p.toLowerCase()) >= 0) out.push(from);
+    }
+    PAWN_ATT[other(byColor)][sq].forEach(function (f) { match(f, 'p'); });
+    KNIGHT[sq].forEach(function (f) { match(f, 'n'); });
+    KING[sq].forEach(function (f) { match(f, 'k'); });
+    [[ROOK_RAYS[sq], 'rq'], [BISHOP_RAYS[sq], 'bq']].forEach(function (pair) {
+      pair[0].forEach(function (ray) {
+        for (var k = 0; k < ray.length; k++) {
+          if (b[ray[k]] !== '') { match(ray[k], pair[1]); break; }
+        }
+      });
+    });
+    return out;
+  }
+
+  function inCheck(state, color) {
+    color = color || state.turn;
+    var k = state.b.indexOf(color === 'w' ? 'K' : 'k');
+    return k >= 0 && isAttacked(state.b, k, other(color));
+  }
+
+  // Neither side can possibly mate: bare kings, a single minor piece,
+  // or only bishops that all stand on the same square color.
+  function insufficientMaterial(b) {
+    var knights = 0, bishops = [0, 0];
+    for (var sq = 0; sq < 64; sq++) {
+      var p = b[sq];
+      if (p === '') continue;
+      var t = p.toLowerCase();
+      if (t === 'k') continue;
+      if (t === 'n') knights++;
+      else if (t === 'b') bishops[((sq >> 3) + (sq & 7)) & 1]++;
+      else return false;
+    }
+    var total = bishops[0] + bishops[1];
+    if (knights === 0) return bishops[0] === 0 || bishops[1] === 0;
+    return knights === 1 && total === 0;
+  }
+
+  function status(state) {
+    var check = inCheck(state);
+    if (legalMoves(state).length === 0) return check ? 'checkmate' : 'stalemate';
+    if (insufficientMaterial(state.b)) return 'drawMaterial';
+    if (state.half >= 100) return 'draw50';
+    var key = state.hist[state.hist.length - 1], seen = 0;
+    for (var i = 0; i < state.hist.length; i++) if (state.hist[i] === key) seen++;
+    if (seen >= 3) return 'draw3';
+    return check ? 'check' : 'play';
+  }
+
+  function san(state, move) {
+    var text;
+    if (move.flag === 'castleK') text = 'O-O';
+    else if (move.flag === 'castleQ') text = 'O-O-O';
+    else {
+      var type = move.piece.toUpperCase();
+      text = '';
+      if (type === 'P') {
+        if (move.captured) text = squareName(move.from)[0];
+      } else {
+        text = type;
+        // Disambiguate when another piece of the same kind can reach the square.
+        var rivals = legalMoves(state).filter(function (m) {
+          return m.to === move.to && m.piece === move.piece && m.from !== move.from;
+        });
+        if (rivals.length) {
+          var sameFile = rivals.some(function (m) { return (m.from & 7) === (move.from & 7); });
+          var sameRank = rivals.some(function (m) { return (m.from >> 3) === (move.from >> 3); });
+          var name = squareName(move.from);
+          text += !sameFile ? name[0] : (!sameRank ? name[1] : name);
+        }
+      }
+      if (move.captured) text += 'x';
+      text += squareName(move.to);
+      if (move.promo) text += '=' + move.promo.toUpperCase();
+    }
+    var next = apply(state, move);
+    if (inCheck(next)) text += legalMoves(next).length ? '+' : '#';
+    return text;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Evaluation
+  // ---------------------------------------------------------------------------
+
+  var VALUE = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+
+  // Piece-square tables from White's point of view, a8 first.
+  var PST = {
+    p: [0, 0, 0, 0, 0, 0, 0, 0,
+      50, 50, 50, 50, 50, 50, 50, 50,
+      10, 10, 20, 30, 30, 20, 10, 10,
+      5, 5, 10, 25, 25, 10, 5, 5,
+      0, 0, 0, 20, 20, 0, 0, 0,
+      5, -5, -10, 0, 0, -10, -5, 5,
+      5, 10, 10, -20, -20, 10, 10, 5,
+      0, 0, 0, 0, 0, 0, 0, 0],
+    n: [-50, -40, -30, -30, -30, -30, -40, -50,
+      -40, -20, 0, 0, 0, 0, -20, -40,
+      -30, 0, 10, 15, 15, 10, 0, -30,
+      -30, 5, 15, 20, 20, 15, 5, -30,
+      -30, 0, 15, 20, 20, 15, 0, -30,
+      -30, 5, 10, 15, 15, 10, 5, -30,
+      -40, -20, 0, 5, 5, 0, -20, -40,
+      -50, -40, -30, -30, -30, -30, -40, -50],
+    b: [-20, -10, -10, -10, -10, -10, -10, -20,
+      -10, 0, 0, 0, 0, 0, 0, -10,
+      -10, 0, 5, 10, 10, 5, 0, -10,
+      -10, 5, 5, 10, 10, 5, 5, -10,
+      -10, 0, 10, 10, 10, 10, 0, -10,
+      -10, 10, 10, 10, 10, 10, 10, -10,
+      -10, 5, 0, 0, 0, 0, 5, -10,
+      -20, -10, -10, -10, -10, -10, -10, -20],
+    r: [0, 0, 0, 0, 0, 0, 0, 0,
+      5, 10, 10, 10, 10, 10, 10, 5,
+      -5, 0, 0, 0, 0, 0, 0, -5,
+      -5, 0, 0, 0, 0, 0, 0, -5,
+      -5, 0, 0, 0, 0, 0, 0, -5,
+      -5, 0, 0, 0, 0, 0, 0, -5,
+      -5, 0, 0, 0, 0, 0, 0, -5,
+      0, 0, 0, 5, 5, 0, 0, 0],
+    q: [-20, -10, -10, -5, -5, -10, -10, -20,
+      -10, 0, 0, 0, 0, 0, 0, -10,
+      -10, 0, 5, 5, 5, 5, 0, -10,
+      -5, 0, 5, 5, 5, 5, 0, -5,
+      0, 0, 5, 5, 5, 5, 0, -5,
+      -10, 5, 5, 5, 5, 5, 0, -10,
+      -10, 0, 5, 0, 0, 0, 0, -10,
+      -20, -10, -10, -5, -5, -10, -10, -20],
+    // King in the middlegame: stay home behind the pawns.
+    k: [-30, -40, -40, -50, -50, -40, -40, -30,
+      -30, -40, -40, -50, -50, -40, -40, -30,
+      -30, -40, -40, -50, -50, -40, -40, -30,
+      -30, -40, -40, -50, -50, -40, -40, -30,
+      -20, -30, -30, -40, -40, -30, -30, -20,
+      -10, -20, -20, -20, -20, -20, -20, -10,
+      20, 20, 0, 0, 0, 0, 20, 20,
+      20, 30, 10, 0, 0, 10, 30, 20],
+    // King in the endgame: head for the center.
+    e: [-50, -40, -30, -20, -20, -30, -40, -50,
+      -30, -20, -10, 0, 0, -10, -20, -30,
+      -30, -10, 20, 30, 30, 20, -10, -30,
+      -30, -10, 30, 40, 40, 30, -10, -30,
+      -30, -10, 30, 40, 40, 30, -10, -30,
+      -30, -10, 20, 30, 30, 20, -10, -30,
+      -30, -30, 0, 0, 0, 0, -30, -30,
+      -50, -30, -30, -30, -30, -30, -30, -50]
+  };
+
+  // Score in centipawns from the side to move's point of view.
+  function evaluate(pos) {
+    var score = 0, heavy = 0;
+    for (var sq = 0; sq < 64; sq++) {
+      var p = pos.b[sq];
+      if (p === '') continue;
+      var white = p < 'a', t = p.toLowerCase();
+      if (t === 'k') continue;
+      // sq ^ 56 mirrors the board vertically for Black.
+      var v = VALUE[t] + PST[t][white ? sq : sq ^ 56];
+      score += white ? v : -v;
+      if (t !== 'p') heavy += VALUE[t];
+    }
+    var king = heavy <= 2600 ? PST.e : PST.k;
+    if (pos.wk >= 0) score += king[pos.wk];
+    if (pos.bk >= 0) score -= king[pos.bk ^ 56];
+    // With little material left, the stronger side drives the lone king to the
+    // edge and brings its own king closer, so that won endings get finished.
+    if (heavy <= 1300 && Math.abs(score) >= 400 && pos.wk >= 0 && pos.bk >= 0) {
+      var loser = score > 0 ? pos.bk : pos.wk;
+      var r = loser >> 3, c = loser & 7;
+      var edge = Math.max(3 - r, r - 4) + Math.max(3 - c, c - 4);
+      var dist = Math.abs((pos.wk >> 3) - (pos.bk >> 3)) + Math.abs((pos.wk & 7) - (pos.bk & 7));
+      var drive = edge * 15 + (14 - dist) * 6;
+      score += score > 0 ? drive : -drive;
+    }
+    return pos.turn === 'w' ? score : -score;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Search
+  // ---------------------------------------------------------------------------
+
+  var MATE = 100000, INF = 1000000, MAX_PLY = 64;
+  var TIME_UP = { timeUp: true };
+
+  // Most valuable victim, least valuable attacker; then killers and history.
+  function orderMoves(ctx, moves, ply, ttMove) {
+    var killers = ctx.killers[ply] || [];
+    for (var i = 0; i < moves.length; i++) {
+      var m = moves[i], id = m.from * 64 + m.to, score = 0;
+      if (ttMove && id === ttMove.id && m.promo === ttMove.promo) score = 1e9;
+      else if (m.captured) score = 1e7 + VALUE[m.captured.toLowerCase()] * 10 - VALUE[m.piece.toLowerCase()] / 10;
+      else if (m.promo) score = m.promo === 'q' ? 9e6 : -1;
+      else if (killers[0] === id) score = 8e6;
+      else if (killers[1] === id) score = 7e6;
+      else score = ctx.history[id] || 0;
+      m.order = score;
+    }
+    moves.sort(function (a, b) { return b.order - a.order; });
+    return moves;
+  }
+
+  function tick(ctx) {
+    if ((++ctx.nodes & 1023) === 0 && Date.now() > ctx.deadline) throw TIME_UP;
+  }
+
+  // Search captures (and all evasions when in check) until the position is calm.
+  function quiesce(ctx, alpha, beta, ply) {
+    tick(ctx);
+    var pos = ctx.pos, mover = pos.turn;
+    var check = posInCheck(pos, mover);
+    var best = -INF;
+    if (!check || ply >= MAX_PLY) {
+      best = evaluate(pos);
+      if (best >= beta || ply >= MAX_PLY) return best;
+      if (best > alpha) alpha = best;
+    }
+    var moves = orderMoves(ctx, generate(pos, !check), ply, null);
+    var legal = 0;
+    for (var i = 0; i < moves.length; i++) {
+      var undo = make(pos, moves[i]);
+      if (posInCheck(pos, mover)) { unmake(pos, moves[i], undo); continue; }
+      legal++;
+      var score = -quiesce(ctx, -beta, -alpha, ply + 1);
+      unmake(pos, moves[i], undo);
+      if (score > best) best = score;
+      if (score > alpha) alpha = score;
+      if (alpha >= beta) break;
+    }
+    if (check && !legal) return -MATE + ply;
+    return best;
+  }
+
+  function search(ctx, depth, alpha, beta, ply) {
+    var pos = ctx.pos, mover = pos.turn;
+    var key = pos.h1 + ':' + pos.h2;
+    // Any repeat of an earlier position is scored as a draw.
+    if (ctx.seen[key]) return 0;
+    var check = posInCheck(pos, mover);
+    if (pos.half >= 100 && !check) return 0;
+    if (check && ply < MAX_PLY / 2) depth++; // look further when in check
+    if (depth <= 0 || ply >= MAX_PLY) return quiesce(ctx, alpha, beta, ply);
+    tick(ctx);
+
+    var entry = ctx.tt.get(key), ttMove = null;
+    if (entry) {
+      ttMove = entry.move;
+      if (entry.depth >= depth) {
+        // Mate scores are stored relative to the node, not to the root.
+        var s = entry.score;
+        if (s > MATE - 1000) s -= ply; else if (s < -MATE + 1000) s += ply;
+        if (entry.bound === 0) return s;
+        if (entry.bound > 0 && s >= beta) return s;
+        if (entry.bound < 0 && s <= alpha) return s;
+      }
+    }
+
+    var moves = orderMoves(ctx, generate(pos, false), ply, ttMove);
+    var best = -INF, bestMove = null, legal = 0, startAlpha = alpha;
+    ctx.seen[key] = true;
+    for (var i = 0; i < moves.length; i++) {
+      var m = moves[i];
+      var undo = make(pos, m);
+      if (posInCheck(pos, mover)) { unmake(pos, m, undo); continue; }
+      legal++;
+      var score = -search(ctx, depth - 1, -beta, -alpha, ply + 1);
+      unmake(pos, m, undo);
+      if (score > best) { best = score; bestMove = m; }
+      if (score > alpha) alpha = score;
+      if (alpha >= beta) {
+        if (!m.captured) {
+          var id = m.from * 64 + m.to;
+          var k = ctx.killers[ply] || (ctx.killers[ply] = []);
+          if (k[0] !== id) { k[1] = k[0]; k[0] = id; }
+          ctx.history[id] = (ctx.history[id] || 0) + depth * depth;
+        }
+        break;
+      }
+    }
+    delete ctx.seen[key];
+    if (!legal) return check ? -MATE + ply : 0;
+
+    if (ctx.tt.size > 200000) ctx.tt.clear();
+    var stored = best;
+    if (stored > MATE - 1000) stored += ply; else if (stored < -MATE + 1000) stored -= ply;
+    ctx.tt.set(key, {
+      depth: depth, score: stored,
+      bound: best >= beta ? 1 : (best <= startAlpha ? -1 : 0),
+      move: { id: bestMove.from * 64 + bestMove.to, promo: bestMove.promo }
+    });
+    return best;
+  }
+
+  function shuffle(list) {
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+    return list;
+  }
+
+  // Positions already played, so the search can see repetitions coming.
+  function seenFromHistory(state) {
+    var seen = {};
+    // The last entry is the current position, which search() adds itself.
+    for (var i = 0; i < state.hist.length - 1; i++) {
+      var f = state.hist[i].split(' ');
+      var past = toPos(newBare(f));
+      seen[past.h1 + ':' + past.h2] = true;
+    }
+    return seen;
+  }
+
+  function newBare(fields) {
+    var b = [];
+    fields[0].split('').forEach(function (ch) {
+      if (ch === '/') return;
+      if (ch >= '1' && ch <= '8') for (var i = 0; i < Number(ch); i++) b.push('');
+      else b.push(ch);
+    });
+    return {
+      b: b, turn: fields[1], castle: fields[2] === '-' ? '' : fields[2],
+      ep: fields[3] === '-' ? -1 : squareIndex(fields[3]), half: 0
+    };
+  }
+
+  // Skill levels 1 to 5.
+  //   depth  how many moves ahead it looks (captures are always followed to the end)
+  //   noise  how fuzzy its judgment is, in hundredths of a pawn
+  //   miss   how often it plays a move without checking the reply, the way people hang pieces
+  var SKILL = {
+    1: { depth: 1, noise: 170, miss: 0.40, time: 900 },
+    2: { depth: 2, noise: 90, miss: 0.16, time: 900 },
+    3: { depth: 2, noise: 30, miss: 0.05, time: 900 },
+    4: { depth: 3, noise: 10, miss: 0.004, time: 1200 },
+    5: { depth: 32, noise: 0, miss: 0, time: 1500 }
+  };
+  // options.timeMs optionally overrides the time budget.
+  function best(state, level, options) {
+    var pos = toPos(state);
+    var moves = shuffle(legalFrom(pos));
+    if (!moves.length) return null;
+    var skill = SKILL[level] || SKILL[3], noise = skill.noise;
+    var maxDepth = skill.depth, budget = (options && options.timeMs) || skill.time;
+
+    // A careless move: judged on how the board looks right after it, ignoring the reply.
+    if (Math.random() < skill.miss) {
+      var pick = null, top = -INF;
+      moves.forEach(function (m) {
+        var undo = make(pos, m), v = -evaluate(pos) + (Math.random() - 0.5) * 220;
+        unmake(pos, m, undo);
+        if (v > top) { top = v; pick = m; }
+      });
+      return mkMove(pick.from, pick.to, pick.piece, pick.captured, pick.capSq, pick.promo, pick.flag);
+    }
+
+    var ctx = {
+      pos: pos, tt: new Map(), killers: [], history: {}, nodes: 0,
+      deadline: Date.now() + budget, seen: seenFromHistory(state)
+    };
+    ctx.seen[pos.h1 + ':' + pos.h2] = true;
+
+    orderMoves(ctx, moves, 0, null); // stable sort keeps quiet moves shuffled
+    var chosen = moves[0];
+
+    try {
+      for (var depth = 1; depth <= maxDepth; depth++) {
+        var alpha = -INF, bestNoisy = -INF, iterationBest = null;
+        for (var i = 0; i < moves.length; i++) {
+          var m = moves[i];
+          var undo = make(pos, m);
+          // Moves within the noise margin of the best need true scores, so noise can reorder them.
+          var score = -search(ctx, depth - 1, -INF, noise ? -(alpha - noise) : -alpha, 1);
+          if (insufficientMaterial(pos.b)) score = 0;
+          unmake(pos, m, undo);
+          var noisy = score + (Math.random() - 0.5) * noise;
+          if (noisy > bestNoisy) {
+            bestNoisy = noisy;
+            iterationBest = m;
+            chosen = m; // the previous best is searched first, so this is safe
+          }
+          if (score > alpha) alpha = score;
+        }
+        // Search the best move first on the next iteration.
+        moves.splice(moves.indexOf(iterationBest), 1);
+        moves.unshift(iterationBest);
+        if (alpha > MATE - 1000) break; // forced mate found
+      }
+    } catch (e) {
+      if (e !== TIME_UP) throw e;
+    }
+    // pos may be left mid-search after a timeout; it is a throwaway copy.
+    return mkMove(chosen.from, chosen.to, chosen.piece, chosen.captured, chosen.capSq, chosen.promo, chosen.flag);
+  }
+
+  return {
+    newState: newState,
+    fen: fen,
+    legalMoves: legalMoves,
+    apply: apply,
+    inCheck: inCheck,
+    attackers: attackers,
+    status: status,
+    san: san,
+    best: best
+  };
+}
+
+
+
+// ---------------------------------------------------------------------------
+// ANIMATION LIST. Every animation the game can trigger, generated from the rules
+// of chess. Each id is also the hook name: CUSTOM['cap.Q.N.ranged'] = async ...
+// replaces the placeholder for that one event.
+// ---------------------------------------------------------------------------
+const ROLES = ['P','N','B','R','Q','K'];
+const NAME = {P:'Pawn',N:'Knight',B:'Bishop',R:'Rook',Q:'Queen',K:'King'};
+// How each piece can reach a victim. Pawns and kings only ever strike a touching square;
+// knights always leap; bishops, rooks and queens need a touching AND an across-the-board attack.
+const REACH = {P:['close'],N:['leap'],B:['close','ranged'],R:['close','ranged'],Q:['close','ranged'],K:['close']};
+const REACH_NAME = {close:'next to it',ranged:'across the board',leap:'leap',passant:'en passant'};
+const OPENING = {P:'flinch',N:'dodge',B:'flinch',R:'brace',Q:'parry',K:'brace'};
+const DEATH = {
+  P:{P:'spinfall',N:'crumple',B:'crumple',R:'topple',Q:'crumple',K:'crumple'},
+  N:{P:'squash',N:'spinfall',B:'launch',R:'shatter',Q:'squash',K:'topple'},
+  B:{P:'launch',N:'topple',B:'shatter',R:'shatter',Q:'spinfall',K:'crumple'},
+  R:{P:'squash',N:'launch',B:'squash',R:'topple',Q:'launch',K:'topple'},
+  Q:{P:'spinfall',N:'shatter',B:'topple',R:'shatter',Q:'crumple',K:'spinfall'},
+  K:{P:'launch',N:'crumple',B:'spinfall',R:'shatter',Q:'shatter',K:'crumple'}
+};
+const DEATH_TEXT = {crumple:'folds to the floor',topple:'falls flat like a tree',spinfall:'spins around and drops',
+  launch:'is knocked clean off the board',squash:'is flattened',shatter:'breaks into pieces'};
+const STRIKE_TEXT = {'P.close':'two quick jabs','N.leap':'leaps in and slams down','B.close':'wide staff sweep','B.ranged':'casts a bolt',
+  'R.close':'two-handed pound','R.ranged':'hurls a block','Q.close':'spinning slash','Q.ranged':'dashes across and cuts','K.close':'slow overhead chop'};
+const OPEN_TEXT = {flinch:'flinches',dodge:'dodges the first blow',brace:'blocks the first blow',parry:'parries the first blow'};
+
+function buildManifest(){
+  const L=[]; const add=(group,id,name,when,what,tier)=>L.push({group,id,name,when,what,tier});
+  const G1='Everyday board life';
+  const fid={P:'Looks left and right',N:'Tosses its head and stamps',B:'Leans on the staff',R:'Rolls its shoulders',Q:'Twirls the weapon',K:'Straightens the crown'};
+  const mv={P:'Short marching step',N:'Crouch, leap over anything in the way, land',B:'Smooth glide on the diagonal',R:'Heavy stomp in a straight line',Q:'Fast confident stride, any direction',K:'Slow one-square step'};
+  ROLES.forEach(r=>add(G1,'idle.'+r,NAME[r]+' idle','Always looping while it waits','Breathing loop',1));
+  ROLES.forEach(r=>add(G1,'move.'+r,NAME[r]+(r==='N'?' leap':' walk'),'Any move without a capture',mv[r],1));
+  ROLES.forEach(r=>add(G1,'ready.'+r,NAME[r]+' selected','Player picks it up','Snaps to a ready stance, loops',2));
+  ROLES.forEach(r=>add(G1,'fidget.'+r,NAME[r]+' fidget','Random, during long thinks',fid[r],3));
+  add(G1,'turn','Turn in place','Before every move and fight','Pivot to any of 8 headings (knights need 8 more)',2);
+  const G2='Attack building blocks';
+  ROLES.forEach(r=>REACH[r].forEach(k=>add(G2,`atk.${r}.${k}`,`${NAME[r]} attack, ${REACH_NAME[k]}`,
+    k==='close'?'Victim is on a touching square':k==='leap'?'Every knight capture':'Victim is 2 to 7 squares away',STRIKE_TEXT[r+'.'+k],1)));
+  const G3='Defense, defeat and victory blocks';
+  ['P','N','B','R','Q'].forEach(r=>add(G3,'def.'+r,NAME[r]+' reacts to attack','Just before it is captured',OPEN_TEXT[OPENING[r]],2));
+  Object.keys(DEATH_TEXT).forEach(d=>add(G3,'death.'+d,'Defeat: '+d,'Shared by any victim','Victim '+DEATH_TEXT[d],1));
+  ROLES.forEach(r=>add(G3,'win.'+r,NAME[r]+' victory pose','After winning a fight','Short pose on the captured square',2));
+  const G4='Capture scenes, every matchup';
+  ROLES.forEach(a=>['P','N','B','R','Q'].forEach(v=>REACH[a].forEach(k=>add(G4,`cap.${a}.${v}.${k}`,
+    `${NAME[a]} takes ${NAME[v].toLowerCase()}, ${REACH_NAME[k]}`,'Capture',
+    `${NAME[v]} ${OPEN_TEXT[k==='leap'?'flinch':OPENING[v]]}; ${NAME[a].toLowerCase()}: ${STRIKE_TEXT[a+'.'+k]}; ${NAME[v].toLowerCase()} ${DEATH_TEXT[DEATH[a][v]]}`,3))));
+  add(G4,'cap.P.P.passant','Pawn takes pawn, en passant','En passant','Pawn walks past, turns around and strikes from behind',2);
+  const G5='Special moves';
+  add(G5,'castle.K','Castling, king side','Castling short','King steps two squares, rook circles around him',2);
+  add(G5,'castle.Q','Castling, queen side','Castling long','Same, longer rook run',2);
+  ['Q','R','B','N'].forEach(r=>add(G5,'promo.'+r,'Pawn becomes '+NAME[r].toLowerCase(),'Pawn reaches the last rank','Spin, flash, new figure drops in',r==='Q'?1:2));
+  add(G5,'refuse','Refuses an order','Player tries an illegal move','Shakes its head',3);
+  const G6='Check, checkmate and endings';
+  add(G6,'king.check','King in check','King is attacked','Nervous loop until he is safe',1);
+  add(G6,'threat','Checking piece threatens','A move gives check','Attacker points its weapon at the king',3);
+  ['P','N','B','R','Q'].forEach(a=>REACH[a].forEach(k=>add(G6,`mate.${a}.${k}`,`Checkmate by ${NAME[a].toLowerCase()}, ${REACH_NAME[k]}`,
+    'Final move of the game',`${NAME[a]}: ${STRIKE_TEXT[a+'.'+k]}; king ${DEATH_TEXT[DEATH[a].K]}`,a==='Q'?2:3)));
+  add(G6,'king.resign','King surrenders','A player resigns','Kneels and lowers his weapon',2);
+  add(G6,'draw.stalemate','Stalemate','No legal move, no check','King looks around, nowhere to go',2);
+  add(G6,'draw.agree','Draw','Repetition, 50 moves, too few pieces','Both kings lower their weapons',2);
+  add(G6,'army.enter','Armies arrive','New game','Pieces drop into place rank by rank',2);
+  add(G6,'army.win','Winning army celebrates','After checkmate','Whole side cheers',1);
+  add(G6,'army.lose','Losing army gives up','After checkmate','Whole side kneels',2);
+  const G7='Effects and camera';
+  add(G7,'fx.bolt','Bishop projectile','Bishop attacks across the board','Glowing bolt with a trail',1);
+  add(G7,'fx.block','Rook projectile','Rook attacks across the board','Tumbling block on an arc',1);
+  add(G7,'fx.trail','Queen dash trail','Queen attacks across the board','Streak of afterimages',2);
+  add(G7,'fx.blade','Queen thrown blade','Queen\'s first long-range blow is parried','Spinning blade',3);
+  add(G7,'fx.spark','Impact sparks','Every hit or block','Quick burst at the contact point',1);
+  add(G7,'fx.shock','Shockwave ring','Knight landing, rook pound','Flat ring spreading on the board',2);
+  add(G7,'fx.dust','Dust puff','Falls, leaps, defeated pieces leaving','Soft puff at floor level',2);
+  add(G7,'fx.glow','Promotion flash','Promotion','Column of light',2);
+  add(G7,'cam.close','Fight camera, close','Fight on touching squares','Swings side-on, near the floor',1);
+  add(G7,'cam.wide','Fight camera, long range','Fight across the board','Pulls back to frame both fighters',1);
+  add(G7,'cam.turn','Board turns to the next player','Two players on one screen','Half-circle swing around the board after each move',1);
+  add(G7,'cam.shake','Screen shake','Heavy hits','Short decaying shake',3);
+  return L;
+}
+
+
+// ---------------------------------------------------------------------------
+// TEAMS. Any team can play either side against any other, itself included.
+// A team is only data, so adding one never needs new animations. Copy an entry,
+// change colors, names and costume parts, and it appears in the start menu.
+//   skin, cloth, trim, metal, glow   the colors every figure is built from
+//   hats     per piece: cap, helmet, beanie, fedora, tricorn
+//   extras   wings:'feather'|'bat', halo, horns, stripes, robot, bill, bones, alien, patch
+// ---------------------------------------------------------------------------
+const TEAMS = {
+  birch:{name:'Birch',skin:'#f0cf9a',cloth:'#e2b878',trim:'#b5824a',metal:'#dfe5ee',glow:'#fff1a8'},
+  mahogany:{name:'Mahogany',skin:'#8c2f2b',cloth:'#6b1f22',trim:'#3d1216',metal:'#dfe5ee',glow:'#ff8a5c'},
+  angels:{name:'Angels',skin:'#f3cfae',cloth:'#ffffff',trim:'#f2c230',metal:'#f7e7a0',glow:'#fff6b0',wings:'feather',halo:true,
+    names:{P:'Cherub',N:'Pegasus rider',B:'Choirmaster',R:'Gatekeeper',Q:'Seraph',K:'Archangel'}},
+  demons:{name:'Demons',skin:'#a3182c',cloth:'#2b1030',trim:'#ff8b1f',metal:'#5a5566',glow:'#ff7a1a',wings:'bat',horns:true,
+    names:{P:'Imp',N:'Nightmare rider',B:'Tempter',R:'Hellgate',Q:'Fury',K:'Prince of Darkness'}},
+  cops:{name:'Cops',skin:'#e0b08c',cloth:'#2456c7',trim:'#14265c',metal:'#e8c84a',glow:'#7fc4ff',hats:{P:'cap',N:'helmet',B:'fedora',R:'helmet',Q:'cap',K:'cap'},
+    names:{P:'Officer',N:'Motorcycle cop',B:'Detective',R:'Riot squad',Q:'Captain',K:'Commissioner'}},
+  robbers:{name:'Robbers',skin:'#d9a27c',cloth:'#2a2a30',trim:'#e9e9ee',metal:'#b8bcc6',glow:'#8dff9a',hats:{P:'beanie',N:'helmet',B:'beanie',R:'beanie',Q:'fedora',K:'fedora'},stripes:true,
+    names:{P:'Pickpocket',N:'Getaway driver',B:'Safecracker',R:'Bruiser',Q:'Mastermind',K:'Kingpin'}},
+  humans:{name:'Humans',skin:'#d9a47e',cloth:'#7d7a45',trim:'#3f3d22',metal:'#9aa0a8',glow:'#ffe08a',hats:{P:'helmet',N:'helmet',B:'beanie',R:'helmet',Q:'cap',K:'cap'},
+    names:{P:'Conscript',N:'Scout rider',B:'Hacker',R:'Heavy gunner',Q:'General',K:'President'}},
+  machines:{name:'Machines',skin:'#c3ccd4',cloth:'#59636e',trim:'#e8344e',metal:'#2b3138',glow:'#ff3b4f',robot:true,
+    names:{P:'Drone',N:'Hopper',B:'Signal mast',R:'Walker',Q:'Overseer',K:'Core'}},
+  ducks:{name:'Ducks',skin:'#ffd83a',cloth:'#fff3c4',trim:'#ff8a1f',metal:'#d9e2ea',glow:'#bdf0ff',bill:true,
+    names:{P:'Duckling',N:'Teal',B:'Mallard',R:'Eider',Q:'Swan',K:'Drake'}},
+  skeletons:{name:'Skeletons',skin:'#f1ecd9',cloth:'#3b3547',trim:'#8d8570',metal:'#8f9a8c',glow:'#7dffc0',bones:true,
+    names:{P:'Bones',N:'Pale rider',B:'Necromancer',R:'Crypt guard',Q:'Banshee',K:'Lich'}},
+  pirates:{name:'Pirates',skin:'#c98d62',cloth:'#a3252f',trim:'#2b1c1a',metal:'#e3c25a',glow:'#ffb54a',hats:{P:'beanie',N:'helmet',B:'tricorn',R:'beanie',Q:'tricorn',K:'tricorn'},patch:true,
+    names:{P:'Deckhand',N:'Boarder',B:'Navigator',R:'Gunner',Q:'First mate',K:'Captain'}},
+  aliens:{name:'Aliens',skin:'#8fdc5a',cloth:'#6a3fc0',trim:'#c9f24b',metal:'#d5dcf5',glow:'#ff6ff0',alien:true,
+    names:{P:'Grunt',N:'Strider',B:'Telepath',R:'Hulk',Q:'Hive queen',K:'Emperor'}},
+  halloween:{name:'Halloween',skin:'#ff8420',cloth:'#4a1d6e',trim:'#1c1322',metal:'#c9d4b8',glow:'#a6ff3d',pumpkin:true,
+    names:{P:'Pumpkin',N:'Headless rider',B:'Witch',R:'Graveyard golem',Q:'Vampire',K:'Harvest king'}},
+  christmas:{name:'Christmas',skin:'#f2c6a0',cloth:'#d0202e',trim:'#1f7a3d',metal:'#f3d36b',glow:'#fff3b8',xmas:true,
+    names:{P:'Elf',N:'Reindeer',B:'Caroler',R:'Snowman',Q:'Mrs. Claus',K:'Santa Claus'}}
+};
+// ARENAS: the board and its surroundings, also just data.
+const ARENAS = {
+  studio:{name:'Blue studio',sky:'#2f62d9',floor:'#3f73ea',light:'#e9eefb',dark:'#24459c',frame:'#16307a',accent:'#ffd42e'},
+  furnace:{name:'Furnace',sky:'#d5532f',floor:'#e2683f',light:'#fbe6cf',dark:'#8e2a2b',frame:'#4e1420',accent:'#fff04d'},
+  alley:{name:'Night alley',sky:'#5b3fae',floor:'#6b4fc2',light:'#d9d2ee',dark:'#3a2678',frame:'#231450',accent:'#ffe14a'},
+  lagoon:{name:'Lagoon',sky:'#0f8a86',floor:'#17a09b',light:'#d6efe9',dark:'#0b5b60',frame:'#073b42',accent:'#ff8d7a'},
+  clouds:{name:'Clouds',sky:'#8ccbf2',floor:'#b4dff8',light:'#ffffff',dark:'#6f9fd0',frame:'#2f5688',accent:'#ffd42e'},
+  crypt:{name:'Crypt',sky:'#2a2733',floor:'#383443',light:'#b9b3a6',dark:'#565064',frame:'#15131b',accent:'#7dffc0'},
+  patch:{name:'Halloween night',sky:'#3a1a5c',floor:'#5a2b1c',light:'#ffb765',dark:'#5b2a7a',frame:'#1d0f2b',accent:'#a6ff3d',props:'pumpkins',air:'embers'},
+  snow:{name:'Christmas snow',sky:'#1d4e89',floor:'#eef5fb',light:'#ffffff',dark:'#b3202e',frame:'#14532d',accent:'#ffd42e',props:'pines',air:'snow'}
+};
+// Same team on both sides: the dark side gets a contrasting recolor so they can be told apart.
+const recolored={};
+function recolor(k){if(recolored[k])return recolored[k];const A=TEAMS[k],flip=(c,t)=>{const h={};new T3.Color(c).getHSL(h);return'#'+new T3.Color().setHSL((h.h+t)%1,Math.min(1,h.s*.9+.12),h.l>.5?h.l*.38:Math.min(.8,h.l+.42)).getHexString();};
+  return recolored[k]={...A,cloth:flip(A.cloth,.5),trim:flip(A.trim,.5),skin:'#'+new T3.Color(A.skin).multiplyScalar(.72).getHexString()};}
+const S={teamW:'birch',teamB:'mahogany',arena:'studio',battles:'full',speed:1,labels:false,rings:true,sound:true,level:2,skill5:true,mode:'cpu',side:'w',turnBoard:true};
+const arena=()=>ARENAS[S.arena], mirror=()=>S.teamW===S.teamB;
+const teamKey=c=>c==='w'?S.teamW:S.teamB+(mirror()?'*':'');
+const army=c=>c==='b'&&mirror()?recolor(S.teamB):TEAMS[c==='w'?S.teamW:S.teamB];
+
+const T3 = THREE, V3 = (x=0,y=0,z=0)=>new T3.Vector3(x,y,z), RAD = Math.PI/180;
+const box=(w,h,d)=>new T3.BoxGeometry(w,h,d), cyl=(a,b,h,n=14)=>new T3.CylinderGeometry(a,b,h,n),
+      ball=(r)=>new T3.SphereGeometry(r,16,12), cone=(r,h,n=14)=>new T3.ConeGeometry(r,h,n), torus=(r,t)=>new T3.TorusGeometry(r,t,8,22);
+
+// Merge many small shapes into one vertex-colored mesh: one draw call per joint.
+function mergeParts(parts){
+  const P=[],N=[],C=[],m=new T3.Matrix4(),q=new T3.Quaternion(),c=new T3.Color();
+  for(const p of parts){
+    const g=p.g.index?p.g.toNonIndexed():p.g.clone();
+    q.setFromEuler(new T3.Euler(...(p.r||[0,0,0]).map(v=>v*RAD)));
+    m.compose(V3(...(p.p||[0,0,0])),q,V3(...(p.s||[1,1,1]))); g.applyMatrix4(m);
+    c.set(p.c).convertSRGBToLinear();
+    const a=g.attributes.position, n=g.attributes.normal;
+    for(let i=0;i<a.count;i++){P.push(a.getX(i),a.getY(i),a.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));C.push(c.r,c.g,c.b);}
+  }
+  const g=new T3.BufferGeometry();
+  g.setAttribute('position',new T3.Float32BufferAttribute(P,3));
+  g.setAttribute('normal',new T3.Float32BufferAttribute(N,3));
+  g.setAttribute('color',new T3.Float32BufferAttribute(C,3));
+  return g;
+}
+const MAT = new T3.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.05});
+
+// Skeleton. Every joint is [name, parent, x, y, z].
+const JOINTS=[['hips','body',0,0,0],['torso','hips',0,.05,0],['head','torso',0,.37,0],
+  ['armR','torso',-.18,.3,0],['foreR','armR',0,-.19,0],['wep','foreR',0,-.19,0],['armL','torso',.18,.3,0],['foreL','armL',0,-.19,0],
+  ['legR','hips',-.085,0,0],['shinR','legR',0,-.23,0],['legL','hips',.085,0,0],['shinL','legL',0,-.23,0]];
+const HIP=.49;
+const SIZE={P:[.82,.82],N:[.95,1],B:[.92,1.06],R:[1.28,1.02],Q:[.98,1.14],K:[1.12,1.2]}; // [width, height]
+
+// ---- costume parts ---------------------------------------------------------
+function costume(role,A){
+  const J={}; JOINTS.forEach(j=>J[j[0]]=[]);
+  const {skin,cloth,trim,metal,glow}=A, sq=A.robot;
+  const limb=(r1,r2,h)=>sq?box(r1*2,h,r1*2):A.bones?cyl(r1*.55,r2*.6,h):cyl(r1,r2,h);
+  const add=(j,g,c,p,r,s)=>J[j].push({g,c,p,r,s});
+  // body
+  add('hips',sq?box(.26,.12,.18):ball(.13),cloth,[0,0,0],0,sq?null:[1,.75,.8]);
+  add('torso',sq?box(.34,.26,.2):cyl(.17,.12,.3),cloth,[0,.17,0],0,[1,1,.72]);
+  add('torso',cyl(.045,.045,.08),skin,[0,.34,0]);
+  if(A.stripes)[.1,.18,.26].forEach(y=>add('torso',cyl(.172-(.3-y)*.15,.165-(.3-y)*.15,.03),trim,[0,y,0],0,[1.02,1,.76]));
+  else add('torso',cyl(.135,.13,.04),trim,[0,.05,0],0,[1.02,1,.76]);
+  if(A.pumpkin){for(let i=0;i<8;i++){const a=i*45*RAD;add('head',ball(.085),skin,[Math.sin(a)*.065,.12,Math.cos(a)*.065],[0,i*45,0],[.8,1.35,.95]);}
+    add('head',cyl(.018,.028,.09,6),'#3f7a2a',[.01,.26,0],[0,0,-14]);
+    for(const s of[-1,1])add('head',cone(.034,.05,3),glow,[s*.055,.155,.137],[90,0,0],[1,.5,1]);for(const x of[-.05,-.017,.017,.05])add('head',box(.026,.026,.02),glow,[x,.075+Math.abs(x)*.35,.139]);}
+  else add('head',sq?box(.24,.2,.2):ball(A.xmas&&role==='R'?.15:.125),A.xmas&&role==='R'?'#ffffff':skin,[0,.12,0],0,sq?null:[.92,1.08,.95]);
+  if(sq)add('head',box(.18,.045,.02),glow,[0,.14,.105]);
+  else if(A.pumpkin);
+  else if(A.bones||A.alien)for(const s of[-1,1])add('head',ball(A.alien?.05:.036),'#120d18',[s*.05,.135,.09],[0,0,s*(A.alien?-25:0)],A.alien?[.75,1.25,.6]:[1,1,.8]);
+  else for(const s of[-1,1])add('head',ball(.016),'#1b1420',[s*.045,.13,.112]);
+  for(const[s,a,f]of[[-1,'armR','foreR'],[1,'armL','foreL']]){
+    add(a,sq?box(.12,.12,.12):ball(.065),trim); add(a,limb(.045,.04,.17),cloth,[0,-.1,0]);
+    add(f,ball(.045),trim); add(f,limb(.04,.033,.16),skin,[0,-.09,0]); add(f,ball(.052),skin,[0,-.19,0]);
+  }
+  for(const[l,s]of[['legR','shinR'],['legL','shinL']]){
+    add(l,limb(.062,.052,.22),cloth,[0,-.11,0]);
+    add(s,ball(.055),trim); add(s,limb(.05,.04,.2),skin,[0,-.11,0]); add(s,box(.085,.05,.15),trim,[0,-.225,.025]);
+  }
+  // weapon: the grip is at the hand, the weapon points along +z
+  const along=(g,c,z,r=[90,0,0],s)=>add('wep',g,c,[0,0,z],r,s);
+  if(role==='P'){along(cyl(.022,.022,.14),trim,0);along(cone(.035,.34,6),metal,.24);along(cyl(.06,.06,.025),trim,.07);}
+  if(role==='N'){along(cyl(.022,.022,1.0),trim,.2);along(cone(.06,.2,8),metal,.8);along(cone(.1,.12,12),trim,.02,[-90,0,0]);}
+  if(role==='B'){along(cyl(.02,.02,1.05),trim,.12);along(ball(.075),glow,.7);along(torus(.1,.017),metal,.7,[0,0,0]);}
+  if(role==='R'){along(cyl(.03,.03,.6),trim,.2);along(box(.34,.2,.2),metal,.52,[0,0,0]);along(box(.36,.06,.22),trim,.52,[0,0,0]);}
+  if(role==='Q'){along(cyl(.02,.02,.14),trim,0);along(box(.05,.62,.014),metal,.42);along(box(.2,.03,.035),trim,.09);along(ball(.03),glow,-.08);}
+  if(role==='K'){along(cyl(.026,.026,.22),trim,0);along(box(.09,.74,.02),metal,.5);along(box(.3,.045,.05),trim,.12);along(ball(.042),glow,-.13);}
+  // role silhouette: these stay in every theme so the board is always readable
+  if(role==='N'){ // horse head worn as a helm
+    add('head',box(.17,.19,.2),cloth,[0,.2,0]);add('head',box(.13,.12,.24),cloth,[0,.2,.18],[18,0,0]);add('head',box(.135,.05,.05),trim,[0,.165,.29],[18,0,0]);
+    for(const s of[-1,1]){add('head',cone(.035,.1,6),cloth,[s*.055,.34,-.03]);add('head',ball(.02),'#1b1420',[s*.075,.245,.11]);}
+    [0,1,2,3].forEach(i=>add('head',box(.035,.11,.08),trim,[0,.31-i*.075,-.09-i*.025],[-25-i*8,0,0]));
+  }
+  if(role==='B'){add('head',cyl(.115,.13,.05),trim,[0,.2,0]);add('head',cone(.125,.32,16),cloth,[0,.37,0],0,[1,1,.7]);add('head',ball(.03),glow,[0,.54,0]);
+    add('head',box(.022,.2,.02),trim,[0,.34,.082],[-14,0,0]);add('hips',cyl(.13,.23,.34,18),cloth,[0,-.15,0]);add('hips',cyl(.232,.235,.035,18),trim,[0,-.31,0]);}
+  if(role==='R'){add('head',cyl(.17,.15,.13,16),trim,[0,.25,0]);for(let i=0;i<6;i++){const a=i*60*RAD;add('head',box(.075,.075,.06),trim,[Math.sin(a)*.14,.345,Math.cos(a)*.14],[0,i*60,0]);}
+    for(const s of['armR','armL'])add(s,box(.17,.13,.17),trim,[0,.03,0]);add('torso',box(.3,.22,.06),trim,[0,.2,.12]);}
+  if(role==='Q'){add('head',cyl(.13,.115,.05),metal,[0,.215,0]);for(let i=0;i<8;i++){const a=i*45*RAD;add('head',cone(.026,.14,6),metal,[Math.sin(a)*.12,.3,Math.cos(a)*.12]);}
+    add('hips',cyl(.12,.21,.2,16),cloth,[0,-.09,0]);add('torso',box(.3,.46,.02),trim,[0,.06,-.15],[-10,0,0]);}
+  if(role==='K'){add('head',cyl(.145,.13,.1),metal,[0,.235,0]);for(let i=0;i<5;i++){const a=i*72*RAD;add('head',box(.05,.09,.025),metal,[Math.sin(a)*.13,.32,Math.cos(a)*.13],[0,i*72,0]);}
+    add('head',box(.035,.17,.035),glow,[0,.42,0]);add('head',box(.11,.035,.035),glow,[0,.43,0]);
+    add('torso',box(.42,.62,.025),trim,[0,-.02,-.16],[-9,0,0]);add('torso',cyl(.2,.22,.07),'#f7f3ea',[0,.29,0],0,[1,1,.8]);}
+  // team extras
+  if(A.bill){add('head',box(.13,.035,.15),trim,[0,.085,.17],[6,0,0]);add('head',box(.11,.025,.11),trim,[0,.055,.15],[16,0,0]);add('hips',cone(.09,.2,8),skin,[0,.04,-.17],[-60,0,0]);
+    for(const l of['shinR','shinL'])add(l,box(.15,.025,.19),trim,[0,-.24,.05]);for(const[a,s]of[['foreR',-1],['foreL',1]])add(a,ball(.09),skin,[s*.03,-.08,-.03],0,[.45,1.2,1]);}
+  if(A.bones){add('head',box(.11,.05,.05),skin,[0,.025,.085]);for(const x of[-.03,0,.03])add('head',box(.008,.04,.01),'#120d18',[x,.035,.112]);if(role!=='R')[.12,.19,.26].forEach(y=>add('torso',torus(.13+(y-.12)*.22,.014),skin,[0,y,0],[90,0,0],[1.12,.82,1]));}
+  if(A.alien){add('head',ball(.15),skin,[0,.19,-.03],0,[1,.85,1.05]);if(role==='P')for(const s of[-1,1]){add('head',cyl(.01,.01,.16,6),trim,[s*.07,.36,0],[0,0,-s*18]);add('head',ball(.03),glow,[s*.095,.45,0]);}}
+  if(A.pumpkin&&role==='B')add('head',cyl(.24,.24,.018,20),cloth,[0,.225,0]);
+  if(A.pumpkin&&role==='Q')for(const s of[-1,1])add('torso',box(.13,.2,.02),cloth,[s*.12,.4,-.09],[-14,s*-30,s*-16]);
+  if(A.xmas){const fur='#ffffff';
+    add('torso',cyl(.178,.176,.035),fur,[0,.045,0],0,[1.02,1,.78]);for(const f of['foreR','foreL'])add(f,cyl(.05,.05,.035),fur,[0,-.15,0]);
+    if(role==='P'){add('head',cone(.125,.26,12),trim,[0,.31,-.02],[-12,0,0]);add('head',cyl(.13,.13,.045),fur,[0,.195,0]);add('head',ball(.034),fur,[0,.44,-.05]);for(const s of[-1,1])add('head',cone(.03,.11,6),skin,[s*.145,.13,0],[0,0,-s*80]);}
+    if(role==='N'){add('head',ball(.045),'#ff2b2b',[0,.165,.33]);for(const s of[-1,1]){add('head',cyl(.012,.016,.26,6),'#8a5a33',[s*.11,.43,-.04],[0,0,-s*28]);add('head',cyl(.01,.012,.13,6),'#8a5a33',[s*.16,.47,.0],[45,0,s*20]);add('head',cyl(.01,.012,.12,6),'#8a5a33',[s*.1,.47,-.05],[-20,0,s*25]);}}
+    if(role==='R'){add('torso',ball(.2),fur,[0,.17,0],0,[1.05,.95,.85]);add('hips',ball(.2),fur,[0,-.03,0],0,[1.05,.9,.95]);for(const y of[.1,.2])add('torso',ball(.02),'#17202a',[0,y,.18]);add('head',cone(.025,.16,8),'#ff8a1f',[0,.11,.2],[90,0,0]);}
+    if(role==='K'){add('head',ball(.115),fur,[0,.035,.055],0,[1,1.05,.7]);add('head',box(.11,.022,.03),fur,[0,.1,.125]);add('head',cone(.11,.2,12),cloth,[0,.34,0]);add('hips',ball(.17),cloth,[0,.06,.045],0,[1.05,1,1]);}
+    if(role==='Q')add('head',ball(.135),'#f4f4f8',[0,.135,-.035],0,[1,1.05,.95]);
+  }
+  if(A.patch&&(role==='R'||role==='K'||role==='P')){add('head',box(.055,.05,.012),'#17120f',[.045,.13,.118]);add('head',torus(.121,.007),'#17120f',[0,.15,0],[78,0,0]);}
+  if(A.halo)add('head',torus(.13,.018),glow,[0,{P:.36,N:.47,B:.64,R:.5,Q:.48,K:.62}[role],0],[82,0,0]);
+  if(A.horns)for(const s of[-1,1]){add('head',cone(.035,.17,8),trim,[s*.11,.25,.03],[0,0,-s*28]);}
+  if(A.wings)for(const s of[-1,1]){const f=A.wings==='feather';
+    for(let i=0;i<4;i++)add('torso',box(f?.1:.075,f?.42-i*.06:.36-i*.05,.018),f?'#ffffff':i%2?trim:cloth,[s*(.13+i*.075),.3-(f?i*.02:-i*.03),-.17-i*.015],[-8,0,s*(18+i*(f?17:26))]);}
+  const hat=A.hats&&A.hats[role], y={P:.17,N:.3,B:.17,R:.2,Q:.17,K:.17}[role];
+  if(hat==='cap'){add('head',cyl(.14,.125,.08),cloth,[0,y+.03,0]);add('head',cyl(.15,.15,.015),trim,[0,y-.01,.06]);if(role==='P')add('head',ball(.025),metal,[0,y+.03,.13]);}
+  if(hat==='beanie')add('head',ball(.135),role==='P'?cloth:trim,[0,y-.01,-.01],0,[1,.75,1]);
+  if(hat==='helmet'&&role!=='N'){add('head',ball(.15),cloth,[0,y,-.005],0,[1,.8,1.05]);}
+  if(hat==='tricorn'){add('head',cyl(.21,.17,.07,3),trim,[0,y+.03,0]);add('head',ball(.12),trim,[0,y+.03,0],0,[1,.8,1]);add('head',ball(.022),metal,[0,y+.05,.12]);}
+  if(hat==='fedora'){add('head',cyl(.2,.2,.015),trim,[0,y+.01,0]);add('head',cyl(.105,.125,.1),trim,[0,y+.06,0]);}
+  return J;
+}
+const geoCache={};
+function figureGeo(color,role){
+  const k=teamKey(color)+role; if(geoCache[k])return geoCache[k];
+  const J=costume(role,army(color)), out={};
+  for(const j in J)if(J[j].length)out[j]=mergeParts(J[j]);
+  return geoCache[k]=out;
+}
+
+// ---------------------------------------------------------------------------
+// CLIPS. Poses in degrees. Positive = forward for arms/legs/lean. Each clip is a
+// list of [time, {pose values}]; missing values fall back to the rest pose.
+// aR/aL shoulder, zR/zL arm out sideways, eR/eL elbow, lR/lL thigh, kR/kL knee,
+// tip/roll/spin whole body, y height, z lunge, sx squash, wep weapon angle.
+// ---------------------------------------------------------------------------
+const REST={y:0,z:0,lean:0,twist:0,side:0,nod:0,look:0,aR:12,aL:4,zR:12,zL:12,eR:55,eL:14,lR:0,lL:0,kR:2,kL:2,tip:0,roll:0,spin:0,sx:1,wep:0};
+const REST_BY={R:{aR:4,eR:30,wep:25,zR:20,zL:20},K:{aR:8,eR:40,wep:30},N:{aR:10,eR:62},B:{aR:18,eR:70}};
+function walkClip(role){
+  const p={P:[30,.42,2],N:[30,.44,2],B:[13,.5,1],R:[24,.62,6],Q:[34,.46,3],K:[20,.7,4]}[role],[a,d,r]=p,h=d/2;
+  const s=k=>({lR:a*k,lL:-a*k,kR:k>0?6:a*.9,kL:k>0?a*.9:6,aL:a*k*.8,aR:12-a*k*.35,roll:r*k,twist:-a*k*.25,lean:5});
+  return {dur:d,loop:true,keys:[[0,s(1)],[h/2,{y:.035,lR:0,lL:0,kR:4,kL:34}],[h,s(-1)],[h*1.5,{y:.035,lR:0,lL:0,kR:34,kL:4}],[d,s(1)]]};
+}
+const CLIPS={
+  idle:{dur:2.6,loop:true,keys:[[0,{}],[1.3,{y:-.012,lean:3,aL:7,nod:3}],[2.6,{}]]},
+  'ready':{dur:.9,loop:true,keys:[[0,{y:-.05,lean:12,lR:22,lL:-14,kR:28,kL:22,aR:35,eR:60,aL:38,eL:60}],[.45,{y:-.065,lean:14,lR:24,lL:-15,kR:32,kL:25,aR:40,eR:62,aL:42,eL:62}],[.9,{y:-.05,lean:12,lR:22,lL:-14,kR:28,kL:22,aR:35,eR:60,aL:38,eL:60}]]},
+  'fidget.P':{dur:2,keys:[[0,{}],[.4,{look:55,twist:12}],[.9,{look:55,twist:12}],[1.3,{look:-55,twist:-12}],[1.7,{look:-55,twist:-12}],[2,{}]]},
+  'fidget.N':{dur:1.6,keys:[[0,{}],[.25,{nod:-32}],[.5,{nod:22,lL:45,kL:70}],[.75,{nod:-28}],[.9,{nod:14,lL:0,kL:0}],[1.15,{lL:45,kL:70}],[1.3,{lL:0}],[1.6,{}]]},
+  'fidget.B':{dur:2.4,keys:[[0,{}],[.5,{side:-14,lean:8,aR:45,eR:50,look:-15}],[1.9,{side:-14,lean:10,aR:45,eR:50,look:20}],[2.4,{}]]},
+  'fidget.R':{dur:2,keys:[[0,{}],[.4,{side:14,zR:45,zL:12}],[.9,{side:-14,zR:12,zL:45}],[1.4,{lean:-10,zR:50,zL:50,nod:-14}],[2,{}]]},
+  'fidget.Q':{dur:1.8,keys:[[0,{}],[.3,{aR:70,eR:20}],[1.3,{aR:70,eR:20,wep:-720}],[1.5,{aR:20,eR:55,wep:-720}],[1.8,{wep:-720}]]},
+  'fidget.K':{dur:2.2,keys:[[0,{}],[.5,{aL:155,eL:70,nod:8}],[.9,{aL:155,eL:80,nod:-4,look:10}],[1.4,{aL:155,eL:70,look:-10}],[2.2,{}]]},
+  'atk.P.close':{dur:.85,hit:.52,keys:[[0,{}],[.14,{aR:-35,eR:95,twist:-22,wep:20}],[.24,{aR:78,eR:6,twist:22,lean:14,z:.1,lR:26,wep:80}],[.4,{aR:-30,eR:100,twist:-26,wep:20,z:.02}],[.52,{aR:84,eR:0,twist:30,lean:22,z:.18,lR:36,lL:-24,wep:85}],[.62,{aR:84,eR:0,twist:30,lean:22,z:.18,lR:36,lL:-24,wep:85}],[.85,{}]]},
+  'atk.N.air':{dur:.6,keys:[[0,{y:-.16,lR:55,lL:55,kR:95,kL:95,lean:25,aR:-30}],[.18,{y:0,lR:-15,lL:-25,kR:10,kL:20,lean:8,aR:150,eR:20}],[.4,{lR:60,lL:45,kR:95,kL:85,aR:185,eR:30,lean:-14}],[.6,{lR:50,lL:20,kR:70,kL:50,aR:180,eR:20}]]},
+  'atk.N.leap':{dur:.8,hit:.12,keys:[[0,{y:-.05,aR:170,eR:20}],[.12,{y:-.17,aR:40,eR:5,wep:50,lean:38,lR:60,lL:20,kR:90,kL:90}],[.4,{y:-.17,aR:40,eR:5,wep:50,lean:38,lR:60,lL:20,kR:90,kL:90}],[.8,{}]]},
+  'atk.B.close':{dur:.95,hit:.46,keys:[[0,{}],[.26,{twist:-75,aR:70,eR:25,zR:55,lean:6,wep:60}],[.46,{twist:55,aR:85,eR:5,zR:20,lean:14,wep:80,z:.08}],[.6,{twist:80,aR:85,eR:5,zR:5,lean:12,wep:80,z:.08}],[.95,{}]]},
+  'atk.B.ranged':{dur:1.15,hit:.68,keys:[[0,{}],[.42,{y:.05,aR:165,eR:12,aL:120,eL:20,zL:45,lean:-14,nod:-18}],[.6,{y:.05,aR:170,eR:8,aL:125,eL:20,zL:50,lean:-16,nod:-18}],[.68,{aR:85,eR:0,wep:85,aL:-30,lean:18,z:.08,lR:24,lL:-20}],[.9,{aR:85,eR:0,wep:85,aL:-30,lean:16,z:.08,lR:24,lL:-20}],[1.15,{}]]},
+  'atk.R.close':{dur:1.1,hit:.58,keys:[[0,{}],[.4,{aR:175,aL:172,eR:28,eL:28,zR:-6,zL:-6,lean:-22,y:.02,lR:15,lL:-15}],[.5,{aR:180,aL:178,eR:30,eL:30,zR:-6,zL:-6,lean:-24,y:.03}],[.58,{aR:42,aL:42,eR:4,eL:4,zR:-8,zL:-8,lean:42,y:-.12,lR:50,lL:12,kR:60,kL:55,wep:45,z:.06}],[.8,{aR:42,aL:42,eR:4,eL:4,zR:-8,zL:-8,lean:42,y:-.12,lR:50,lL:12,kR:60,kL:55,wep:45,z:.06}],[1.1,{}]]},
+  'atk.R.ranged':{dur:1.25,hit:.74,keys:[[0,{}],[.28,{lean:48,aL:40,eL:20,aR:20,y:-.12,kR:50,kL:50,lR:45,lL:45}],[.55,{lean:-20,aL:178,eL:40,aR:-10,twist:35}],[.74,{lean:28,aL:70,eL:4,twist:-35,aR:-40,z:.1,lL:35,lR:-25}],[.95,{lean:28,aL:55,eL:4,twist:-40,aR:-40,z:.1,lL:35,lR:-25}],[1.25,{}]]},
+  'atk.Q.close':{dur:.9,hit:.44,keys:[[0,{}],[.16,{twist:-50,aR:60,eR:40,zR:50,y:-.05}],[.44,{spin:360,twist:35,aR:88,eR:0,zR:45,wep:80,lean:8,z:.1}],[.58,{spin:380,twist:50,aR:88,eR:0,zR:20,wep:80,lean:10,z:.1}],[.9,{spin:360}]]},
+  'atk.Q.crouch':{dur:.4,keys:[[0,{}],[.25,{y:-.14,lean:42,aR:-55,eR:20,twist:-30,lR:62,lL:-20,kR:85,kL:50,aL:40}],[.4,{y:-.14,lean:44,aR:-58,eR:20,twist:-30,lR:62,lL:-20,kR:85,kL:50,aL:40}]]},
+  'atk.Q.ranged':{dur:.75,hit:.05,keys:[[0,{y:-.08,lean:36,aR:95,eR:0,zR:60,twist:50,lR:55,lL:-45,kR:40,kL:30,wep:75}],[.4,{y:-.08,lean:30,aR:95,eR:0,zR:70,twist:58,lR:50,lL:-40,kR:40,kL:30,wep:75}],[.75,{}]]},
+  'atk.Q.throw':{dur:.7,hit:.32,keys:[[0,{}],[.18,{aL:-50,eL:60,twist:40}],[.32,{aL:85,eL:0,twist:-32,lean:14}],[.7,{}]]},
+  'atk.K.close':{dur:1.35,hit:.82,keys:[[0,{}],[.55,{aR:178,eR:35,aL:165,eL:55,zL:-12,lean:-18,y:.02}],[.72,{aR:184,eR:40,aL:170,eL:58,zL:-12,lean:-22,y:.03}],[.82,{aR:35,eR:0,aL:40,eL:12,zL:-14,lean:34,y:-.1,wep:40,lR:48,lL:-18,kR:55,kL:35,z:.12}],[1.05,{aR:35,eR:0,aL:40,eL:12,zL:-14,lean:34,y:-.1,wep:40,lR:48,lL:-18,kR:55,kL:35,z:.12}],[1.35,{}]]},
+  flinch:{dur:.7,keys:[[0,{}],[.15,{lean:-22,aL:95,eL:95,aR:80,eR:100,nod:18,z:-.05}],[.7,{lean:-18,aL:98,eL:98,aR:84,eR:100,nod:18,z:-.05,look:8}]]},
+  dodge:{dur:.6,keys:[[0,{}],[.13,{z:-.22,lean:-38,y:.06,lR:35,lL:30,kR:20,aL:-40,zL:60,zR:60}],[.34,{z:-.2,lean:-26,zL:50,zR:50}],[.6,{}]]},
+  brace:{dur:.6,keys:[[0,{}],[.09,{lean:12,aR:70,aL:78,eR:95,eL:95,zR:-10,zL:-10,y:-.08,lR:28,lL:-24,kR:35,kL:30,z:-.04}],[.4,{lean:10,aR:72,aL:80,eR:95,eL:95,zR:-10,zL:-10,y:-.08,lR:28,lL:-24,kR:35,kL:30,z:-.06}],[.6,{}]]},
+  parry:{dur:.65,keys:[[0,{}],[.08,{aR:100,eR:45,twist:28,zR:0,lean:-8,wep:20}],[.22,{aR:120,eR:15,twist:-38,zR:50,lean:4}],[.65,{}]]},
+  'death.crumple':{dur:1.0,hold:true,keys:[[0,{lean:-18,nod:-20}],[.25,{lean:22,y:-.1,lR:35,lL:30,kR:75,kL:70,aR:0,aL:0,eR:10}],[.55,{lean:55,y:-.27,lR:60,lL:55,kR:140,kL:135,nod:35,eR:0}],[1,{tip:72,lean:30,y:-.36,lR:40,lL:30,kR:90,kL:70,nod:20,eR:0,aR:60,aL:70}]]},
+  'death.topple':{dur:1.0,hold:true,keys:[[0,{zR:20,zL:20,eR:0,aR:0}],[.3,{tip:-8,zR:40,zL:40,eR:0}],[.72,{tip:-88,y:-.4,zR:75,zL:75,eR:0,aR:10}],[.8,{tip:-82,y:-.36,zR:75,zL:75,eR:0}],[1,{tip:-89,y:-.4,zR:80,zL:80,eR:0}]]},
+  'death.spinfall':{dur:1.15,hold:true,keys:[[0,{zR:60,zL:60}],[.6,{spin:720,zR:95,zL:95,eR:0,side:12,y:.02}],[1.0,{spin:860,tip:80,y:-.38,zR:80,zL:70,eR:0}],[1.15,{spin:860,tip:88,y:-.4,zR:85,zL:75,eR:0}]]},
+  'death.launch':{dur:.4,loop:true,keys:[[0,{tip:0,zR:80,zL:80,lR:30,lL:-20,eR:10,aR:60}],[.4,{tip:-360,zR:80,zL:80,lR:-20,lL:30,eR:10,aR:60}]]},
+  'death.squash':{dur:.5,hold:true,keys:[[0,{}],[.06,{sx:.1,zR:60,zL:60}],[.18,{sx:.22,zR:70,zL:70}],[.3,{sx:.08,zR:75,zL:75}],[.5,{sx:.09,zR:75,zL:75}]]},
+  'win.P':{dur:1.0,keys:[[0,{}],[.18,{y:-.08,kR:35,kL:35,lR:18,lL:18}],[.36,{y:.2,aR:170,aL:165,eR:5}],[.54,{y:-.05,aR:165,aL:160,eR:5,kR:20,kL:20}],[.72,{y:.16,aR:172,aL:168,eR:5}],[1,{}]]},
+  'win.N':{dur:1.0,keys:[[0,{}],[.3,{tip:-24,lR:75,kR:90,aR:150,eR:10,nod:-25,y:.02}],[.65,{tip:-24,lR:60,kR:60,aR:155,eR:10,nod:-25,y:.02}],[1,{}]]},
+  'win.B':{dur:1.0,keys:[[0,{}],[.35,{aR:165,eR:10,aL:140,zL:40,nod:-22,y:.03}],[.7,{aR:165,eR:10,aL:140,zL:40,nod:-22,y:.03}],[1,{}]]},
+  'win.R':{dur:1.1,keys:[[0,{}],[.2,{aL:62,eL:110,lean:-12,nod:-20,zR:40}],[.32,{aL:50,eL:135,lean:-10,nod:-20,zR:40}],[.46,{aL:66,eL:100,lean:-14,nod:-20,zR:40}],[.58,{aL:50,eL:135,lean:-10,nod:-20,zR:40}],[.75,{zR:85,zL:85,eR:0,eL:0,lean:-16,nod:-25}],[1.1,{}]]},
+  'win.Q':{dur:1.1,keys:[[0,{}],[.3,{aR:120,eR:0,zR:50,twist:20}],[.65,{lean:38,aR:30,eR:0,zR:75,zL:60,lL:-28,kL:20,nod:10}],[.85,{lean:38,aR:30,eR:0,zR:75,zL:60,lL:-28,kL:20,nod:10}],[1.1,{}]]},
+  'win.K':{dur:1.2,keys:[[0,{}],[.4,{aR:172,eR:0,wep:90,lean:-10,nod:-14,zL:35}],[.85,{aR:172,eR:0,wep:90,lean:-10,nod:-14,zL:35}],[1.2,{}]]},
+  cheer:{dur:.8,loop:true,keys:[[0,{y:-.04,aR:150,aL:150,kR:22,kL:22,lR:11,lL:11,eR:20}],[.4,{y:.13,aR:178,aL:176,eR:4,zR:20,zL:20}],[.8,{y:-.04,aR:150,aL:150,kR:22,kL:22,lR:11,lL:11,eR:20}]]},
+  kneel:{dur:.9,hold:true,keys:[[0,{}],[.45,{y:-.2,lR:75,kR:85,lL:-10,kL:80,lean:12}],[.9,{y:-.23,lR:80,kR:90,lL:-12,kL:92,lean:20,nod:32,aR:25,eR:5,wep:60,aL:30,eL:30}]]},
+  nervous:{dur:.5,loop:true,keys:[[0,{side:4,look:25,aR:55,eR:80,aL:55,eL:85,y:-.03,kR:14,kL:14,lR:7,lL:7}],[.12,{side:-4,look:20,aR:58,eR:80,aL:58,eL:85,y:-.02}],[.25,{side:4,look:-25,aR:55,eR:80,aL:55,eL:85,y:-.03,kR:14,kL:14,lR:7,lL:7}],[.37,{side:-4,look:-22,aR:58,eR:80,aL:58,eL:85,y:-.02}],[.5,{side:4,look:25,aR:55,eR:80,aL:55,eL:85,y:-.03,kR:14,kL:14,lR:7,lL:7}]]},
+  refuse:{dur:.7,keys:[[0,{}],[.12,{look:38,zL:35}],[.28,{look:-38,zL:35}],[.44,{look:34,zL:35}],[.7,{}]]},
+  threat:{dur:1.0,keys:[[0,{}],[.2,{aR:88,eR:0,wep:85,lean:14,lR:28,lL:-22,z:.06}],[.75,{aR:92,eR:0,wep:85,lean:14,lR:28,lL:-22,z:.06}],[1,{}]]},
+  trapped:{dur:2.2,keys:[[0,{}],[.35,{look:70,twist:20}],[.8,{look:-70,twist:-20}],[1.2,{aR:50,aL:50,eR:70,eL:70,zR:50,zL:50,lean:-6}],[1.7,{aR:50,aL:50,eR:70,eL:70,zR:50,zL:50,nod:22}],[2.2,{nod:30,lean:14}]]},
+  lower:{dur:1.2,hold:true,keys:[[0,{}],[.4,{aR:60,eR:10}],[1.2,{aR:2,eR:2,wep:70,lean:14,nod:24}]]},
+  leapUp:{dur:.24,hold:true,keys:[[0,{}],[.24,{y:-.17,lR:52,lL:52,kR:95,kL:95,lean:26,aR:-20,aL:-40}]]},
+  leapAir:{dur:.6,keys:[[0,{lR:-10,lL:-25,kR:10,kL:15,aL:60}],[.3,{lR:62,lL:50,kR:95,kL:90,aR:70,aL:70}],[.6,{lR:20,lL:15,kR:15,kL:15}]]},
+  land:{dur:.38,keys:[[0,{y:-.15,lR:48,lL:48,kR:90,kL:90,lean:22}],[.38,{}]]},
+  arrive:{dur:.4,keys:[[0,{sx:.75,y:-.02,zR:40,zL:40}],[.16,{sx:1.08,zR:20}],[.4,{}]]}
+};
+['P','N','B','R','Q','K'].forEach(r=>CLIPS['walk.'+r]=walkClip(r));
+const ease=t=>t*t*(3-2*t);
+function samplePose(clip,t,rest,out){
+  const K=clip.keys; let i=0; while(i<K.length-2&&t>K[i+1][0])i++;
+  const a=K[i],b=K[i+1]||a,f=b[0]>a[0]?ease(Math.min(1,Math.max(0,(t-a[0])/(b[0]-a[0])))):1;
+  for(const k in REST){const r=rest[k],x=k in a[1]?a[1][k]:r,y=k in b[1]?b[1][k]:r;out[k]=x+(y-x)*f;}
+}
+
+// ---------------------------------------------------------------------------
+// UNIT: one figure on the board.
+// ---------------------------------------------------------------------------
+// The ring under every figure always shows its side, whatever it is wearing.
+const RING=(()=>{const a=new T3.RingGeometry(.3,.37,40);a.rotateX(-Math.PI/2);return a;})();
+const SIDE={w:new T3.MeshBasicMaterial({color:'#ffffff'}),b:new T3.MeshBasicMaterial({color:'#08070c'})};
+class Unit{
+  constructor(color,role){
+    this.color=color;this.role=role;
+    this.root=new T3.Group();this.root.userData.unit=this;
+    this.body=new T3.Group();this.root.add(this.body);
+    const g=figureGeo(color,role);this.j={body:this.body};
+    for(const[n,p,x,y,z]of JOINTS){const o=g[n]?new T3.Mesh(g[n],MAT):new T3.Group();o.castShadow=true;o.position.set(x,y,z);this.j[p].add(o);this.j[n]=o;}
+    this.ring=new T3.Mesh(RING,SIDE[color]);this.ring.visible=S.rings;this.root.add(this.ring);
+    this.w=SIZE[role][0];this.h=SIZE[role][1];
+    this.rest={...REST,...(REST_BY[role]||{})};this.pose={...this.rest};this.goal={};
+    this.yaw=color==='w'?Math.PI:0;this.alive=true;this.next=6+Math.random()*30;
+    this.loop('idle');this.t=Math.random()*2;this.apply(1);
+  }
+  get pos(){return this.root.position}
+  loop(n){if(this.base!==n||this.clip!==CLIPS[n]){this.base=n;if(!this.done){this.clip=CLIPS[n];this.t=0;}}}
+  // Play a clip once, then return to the looping base clip. Resolves when finished.
+  play(n,speed=1){const c=CLIPS[n];if(this.done)this.done();this.clip=c;this.t=0;this.speed=speed;
+    return new Promise(r=>this.done=()=>{this.done=null;r()});}
+  update(dt){
+    if(!this.alive)return;
+    this.t+=dt*(this.done?this.speed:1);
+    const c=this.clip;
+    if(this.t>=c.dur){
+      if(c.loop&&!this.done)this.t%=c.dur;
+      else if(this.done){const spin=this.pose.spin;const d=this.done;this.t=c.dur;if(!c.hold){this.apply(1);this.pose.spin=this.pose.wep=0;this.clip=CLIPS[this.base];this.t=0;}d();}
+    }
+    this.apply(Math.min(1,dt*20));
+  }
+  apply(k){
+    const P=this.pose,G=this.goal,J=this.j;samplePose(this.clip,Math.min(this.t,this.clip.dur),this.rest,G);
+    for(const n in REST)P[n]+=(G[n]-P[n])*k;
+    this.root.rotation.y=this.yaw;this.ring.position.y=.011-this.root.position.y;this.ring.visible=S.rings&&this.root.position.y<2&&!this.fallen;
+    const b=this.body;b.position.set(0,(HIP+P.y)*this.h*(.25+.75*Math.min(1,P.sx)),P.z);
+    if(P.sx<.5)b.position.y=HIP*P.sx+.02;
+    const wide=1+Math.max(0,1-P.sx)*.75;b.scale.set(this.w*wide,this.h*P.sx,this.w*wide);
+    b.rotation.set(P.tip*RAD,P.spin*RAD,P.roll*RAD);
+    J.torso.rotation.set(P.lean*RAD,P.twist*RAD,P.side*RAD);J.head.rotation.set(P.nod*RAD,P.look*RAD,0);
+    J.armR.rotation.set(-P.aR*RAD,0,-P.zR*RAD);J.armL.rotation.set(-P.aL*RAD,0,P.zL*RAD);
+    J.foreR.rotation.x=-P.eR*RAD;J.foreL.rotation.x=-P.eL*RAD;J.wep.rotation.x=P.wep*RAD;
+    J.legR.rotation.x=-P.lR*RAD;J.legL.rotation.x=-P.lL*RAD;J.shinR.rotation.x=P.kR*RAD;J.shinL.rotation.x=P.kL*RAD;
+  }
+  remove(){this.alive=false;if(this.done)this.done();if(this.root.parent)this.root.parent.remove(this.root);}
+}
+
+// ---------------------------------------------------------------------------
+// STAGE: scene, camera, clock, effects, sound
+// ---------------------------------------------------------------------------
+// Register finished animations here, by id from the animation list. Example:
+//   CUSTOM['cap.Q.N.ranged'] = async (attacker, victim) => { ... }
+// Or only for one team: CUSTOM['ducks:cap.Q.N.ranged'].
+// A registered scene must leave the attacker standing next to or on the victim's square.
+const CUSTOM = {};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches; if(calm)S.battles='quick';
+const scene=new T3.Scene(), renderer=new T3.WebGLRenderer({antialias:true,canvas:document.getElementById('view')});
+renderer.outputEncoding=T3.sRGBEncoding;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T3.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+const camera=new T3.PerspectiveCamera(34,1,.1,120);
+scene.add(new T3.HemisphereLight('#ffffff','#8899bb',.6));
+const sun=new T3.DirectionalLight('#fff4e0',.85);sun.position.set(5,11,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:2,far:26});sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;scene.add(sun);
+const world=new T3.Group(),gameGroup=new T3.Group(),stageGroup=new T3.Group(),fxGroup=new T3.Group(),markGroup=new T3.Group();
+scene.add(world,gameGroup,stageGroup,fxGroup,markGroup);stageGroup.visible=false;
+let group=gameGroup;               // whichever set of figures is on show
+const sqPos=s=>V3((s&7)-3.5,0,(s>>3)-3.5);
+const flat=c=>new T3.MeshBasicMaterial({color:new T3.Color(c).convertSRGBToLinear()});
+let boardMesh,props=null,air=null;
+function drift(dt){if(!air)return;const a=air.geometry.attributes.position,v=air.userData.v;for(let i=0;i<a.count;i++){let y=a.getY(i)+v*dt*(.6+(i%5)*.2);if(y<-.3)y=8;if(y>8)y=-.3;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(y*1.7+i)*dt*.18);}a.needsUpdate=true;}
+function buildWorld(){
+  const T=arena();world.clear();
+  scene.background=new T3.Color(T.sky);
+  const disc=new T3.Mesh(new T3.CircleGeometry(8.6,72),flat(T.floor));disc.rotation.x=-Math.PI/2;disc.position.y=-.36;world.add(disc);
+  const sh=new T3.Mesh(new T3.PlaneGeometry(60,60),new T3.ShadowMaterial({opacity:.28}));sh.rotation.x=-Math.PI/2;sh.position.y=-.35;sh.receiveShadow=true;world.add(sh);
+  const parts=[{g:box(9,.34,9),c:T.frame,p:[0,-.18,0]}];
+  for(let s=0;s<64;s++){const p=sqPos(s);parts.push({g:box(1,.05,1),c:((s&7)+(s>>3))%2?T.dark:T.light,p:[p.x,-.025,p.z]});}
+  boardMesh=new T3.Mesh(mergeParts(parts),new T3.MeshStandardMaterial({vertexColors:true,roughness:.8}));boardMesh.receiveShadow=true;world.add(boardMesh);
+  const c=document.createElement('canvas');c.width=c.height=1152;const x=c.getContext('2d');x.fillStyle=T.light;x.font='600 38px Figtree,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';
+  for(let i=0;i<8;i++){const q=128+i*128;for(const e of[33,1119]){x.fillText('abcdefgh'[i],q,e);x.fillText(8-i,e,q);}}
+  const tx=new T3.CanvasTexture(c);tx.anisotropy=8;const pl=new T3.Mesh(new T3.PlaneGeometry(9,9),new T3.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}));pl.rotation.x=-Math.PI/2;pl.position.y=-.005;world.add(pl);
+  // scenery round the board; hidden during fights so it can never block the camera
+  props=null;if(T.props){const q=[];for(let i=0;i<14;i++){const a=(i+.5)*25.7*RAD,rr=6.9+(i%3)*.55,x=Math.sin(a)*rr,z=Math.cos(a)*rr,k=.75+(i*7%5)*.14,y=-.35;
+      if(T.props==='pines'){q.push({g:cyl(.08,.1,.3,8),c:'#6b4327',p:[x,y+.15,z]});for(let j=0;j<3;j++){q.push({g:cone(.62-j*.15,.7,10),c:'#1f6b3a',p:[x,y+.6*k+j*.42*k,z],s:[k,k,k]});q.push({g:cone(.4-j*.1,.3,10),c:'#ffffff',p:[x,y+.83*k+j*.42*k,z],s:[k,k,k]});}q.push({g:ball(.09),c:'#ffd42e',p:[x,y+1.85*k,z]});}
+      else{for(let j=0;j<8;j++){const b=j*45*RAD;q.push({g:ball(.26),c:'#f0761a',p:[x+Math.sin(b)*.19*k,y+.26*k,z+Math.cos(b)*.19*k],r:[0,j*45,0],s:[k*.8,k,k*.95]});}q.push({g:cyl(.04,.06,.2,6),c:'#3f7a2a',p:[x,y+.6*k,z]});
+        const f=(u,v,g,c)=>q.push({g,c,p:[x-Math.sin(a)*.43*k+Math.cos(a)*u*k,y+v*k,z-Math.cos(a)*.43*k-Math.sin(a)*u*k],r:[0,a/RAD,0]});f(-.12,.34,box(.1,.09,.08),'#ffe14a');f(.12,.34,box(.1,.09,.08),'#ffe14a');f(0,.17,box(.28,.07,.08),'#ffe14a');}}
+    props=new T3.Mesh(mergeParts(q),MAT);props.castShadow=true;world.add(props);}
+  air=null;if(T.air&&!calm){const n=220,p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=Math.random()*18-9;p[i*3+1]=Math.random()*8;p[i*3+2]=Math.random()*18-9;}const ag=new T3.BufferGeometry();ag.setAttribute('position',new T3.BufferAttribute(p,3));
+    air=new T3.Points(ag,new T3.PointsMaterial({color:T.air==='snow'?'#ffffff':'#ffb23d',size:T.air==='snow'?.07:.05,transparent:true,opacity:.85,depthWrite:false}));air.userData.v=T.air==='snow'?-.7:.45;world.add(air);}
+  document.documentElement.style.setProperty('--sky',T.sky);document.documentElement.style.setProperty('--deep',T.frame);document.documentElement.style.setProperty('--pop',T.accent);
+}
+
+// ---- clock: tweens and waits all run on game time, so speed and skip just work
+const tasks=[];let turbo=false;
+const tween=(d,fn)=>new Promise(r=>tasks.push({t:0,d:Math.max(d,.0001),fn,r}));
+const wait=d=>tween(d,()=>{});
+function runTasks(dt){for(let i=tasks.length-1;i>=0;i--){const k=tasks[i];k.t+=dt;const u=Math.min(1,k.t/k.d);k.fn(u);if(u>=1){tasks.splice(tasks.indexOf(k),1);k.r();}}}
+
+// ---- camera: orbit view, with a temporary fight view on top
+const orbit={yaw:0,pitch:52,dist:15,x:0,z:0},now={yaw:0,pitch:52,dist:14.2,x:0,y:.2,z:0};let shot=null,shake=0;
+function updateCamera(dt){
+  const g=shot||{...orbit,y:.2},k=1-Math.exp(-dt*(shot?7:5));
+  let dy=((g.yaw-now.yaw+540)%360+360)%360-180;now.yaw+=dy*k;
+  for(const n of['pitch','x','y','z'])now[n]+=(g[n]-now[n])*k;
+  const fit=g.dist*Math.max(1,(shot?(shot.wide?1.55:1.05):1.12)/camera.aspect);now.dist+=(fit-now.dist)*k;
+  const a=now.yaw*RAD,p=now.pitch*RAD;shake*=Math.exp(-dt*7);
+  const sx=calm?0:(Math.random()-.5)*shake,sy=calm?0:(Math.random()-.5)*shake;
+  camera.position.set(now.x+Math.sin(a)*Math.cos(p)*now.dist+sx,now.y+Math.sin(p)*now.dist+sy,now.z+Math.cos(a)*Math.cos(p)*now.dist);
+  camera.lookAt(now.x+sx,now.y+sy,now.z);
+}
+let cast=[];                        // fighters; anyone blocking the view of them is hidden
+function fightCam(a,b,wide){
+  const m=a.clone().add(b).multiplyScalar(.5),d=a.distanceTo(b),ax=Math.atan2(b.x-a.x,b.z-a.z)/RAD;
+  const o=[ax+90,ax-90].sort((p,q)=>Math.abs(((p-now.yaw+540)%360+360)%360-180)-Math.abs(((q-now.yaw+540)%360+360)%360-180))[0];
+  shot={yaw:o,pitch:wide?24:17,dist:wide?d*1.35+3.1:4.3,wide,x:m.x,y:.5,z:m.z};
+}
+function clearView(){
+  const c=camera.position,t=V3(now.x,.5,now.z),l=t.clone().sub(c),len=l.length();l.normalize();
+  for(const o of group.children){const u=o.userData.unit;if(!u)continue;
+    let hide=false;
+    if(shot&&!cast.includes(u))for(const f of cast){const p=u.pos.clone().setY(.5).sub(c),q=f.pos.clone().setY(.5).sub(c),L=q.length();q.normalize();
+      const along=p.dot(q);if(along<L-.2&&p.sub(q.multiplyScalar(along)).length()<.85)hide=true;}
+    if(shot&&!cast.includes(u)&&u.pos.distanceTo(c)<2)hide=true;
+    o.visible=!hide;}
+}
+
+// ---- effects
+const bits=[],bitGeo=box(1,1,1);const matCache={};const fmat=c=>matCache[c]||(matCache[c]=flat(c));
+function burst(p,color,n=14,speed=3,size=.06,grav=8){
+  for(let i=0;i<n&&bits.length<260;i++){const m=new T3.Mesh(bitGeo,fmat(color));m.position.copy(p);const s=size*(.5+Math.random());m.scale.setScalar(s);
+    const a=Math.random()*6.28,e=Math.random()*1.4-.2;bits.push({m,s,t:0,d:.35+Math.random()*.4,g:grav,v:V3(Math.cos(a)*Math.cos(e),Math.sin(e)+.3,Math.sin(a)*Math.cos(e)).multiplyScalar(speed*(.4+Math.random()*.8))});fxGroup.add(m);}
+}
+const sparks=(p,c)=>{burst(p,c||arena().accent,14,3.4,.055);burst(p,'#ffffff',6,2,.08);};
+const dust=(p,n=12)=>burst(V3(p.x,.05,p.z),arena().light,n,1.6,.12,1.2);
+function shock(p,color,r=1.3){const m=new T3.Mesh(new T3.RingGeometry(.82,1,40),new T3.MeshBasicMaterial({color:new T3.Color(color||arena().accent).convertSRGBToLinear(),transparent:true,side:2,depthWrite:false}));
+  m.rotation.x=-Math.PI/2;m.position.set(p.x,.03,p.z);fxGroup.add(m);tween(.45,u=>{m.scale.setScalar(.1+r*(1-(1-u)**2));m.material.opacity=1-u;if(u>=1)fxGroup.remove(m);});}
+function glow(p,color){const m=new T3.Mesh(new T3.CylinderGeometry(.45,.45,3,28,1,true),new T3.MeshBasicMaterial({color:new T3.Color(color).convertSRGBToLinear(),transparent:true,opacity:0,side:2,depthWrite:false}));
+  m.position.set(p.x,1.5,p.z);fxGroup.add(m);return tween(.8,u=>{m.material.opacity=Math.sin(u*Math.PI)*.75;m.scale.set(1-u*.6,1,1-u*.6);if(u>=1)fxGroup.remove(m);});}
+function updateBits(dt){for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.t+=dt;b.v.y-=b.g*dt;b.m.position.addScaledVector(b.v,dt);
+  if(b.m.position.y<.02&&!b.fall&&Math.abs(b.m.position.x)<4.5&&Math.abs(b.m.position.z)<4.5){b.m.position.y=.02;b.v.y*=-.35;b.v.x*=.6;b.v.z*=.6;if(b.w)b.w.multiplyScalar(.6);}
+  if(b.w){b.m.rotation.x+=b.w.x*dt;b.m.rotation.y+=b.w.y*dt;b.m.rotation.z+=b.w.z*dt;const f=Math.min(1,(b.d-b.t)*2.5);b.m.scale.copy(b.sc).multiplyScalar(Math.max(.001,f));}
+  else b.m.scale.setScalar(Math.max(.001,b.s*(1-b.t/b.d)));
+  if(b.t>=b.d){fxGroup.remove(b.m);bits.splice(i,1);}}}
+function projectile(kind,from,to,color,arc){
+  const g=kind==='bolt'?ball(.1):kind==='block'?box(.3,.3,.3):box(.42,.05,.02),m=new T3.Mesh(g,kind==='block'?new T3.MeshStandardMaterial({color:new T3.Color(color).convertSRGBToLinear(),roughness:.8}):fmat(color));
+  m.castShadow=true;fxGroup.add(m);const d=from.distanceTo(to);let n=0;
+  return tween(.12+d*(kind==='block'?.085:.06),u=>{m.position.lerpVectors(from,to,u);m.position.y+=Math.sin(u*Math.PI)*arc*d;m.rotation.x+=.3;m.rotation.y+=kind==='blade'?.7:.2;
+    if(++n%2&&kind!=='block')burst(m.position,color,1,.3,.09,0);if(u>=1)fxGroup.remove(m);});
+}
+
+// ---- sound: tiny synthesized effects, no files
+let AC=null;
+function sfx(k){if(!S.sound||turbo)return;try{AC=AC||new(window.AudioContext||webkitAudioContext)();if(AC.state!=='running')return;const t=AC.currentTime,g=AC.createGain();g.connect(AC.destination);
+  const tone=(type,a,b,d,v)=>{const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);o.start(t);o.stop(t+d);};
+  const noise=(f,d,v)=>{const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),q=b.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=(Math.random()*2-1)*(1-i/q.length)**2;const s=AC.createBufferSource(),l=AC.createBiquadFilter();s.buffer=b;l.type='lowpass';l.frequency.value=f;g.gain.value=v;s.connect(l);l.connect(g);s.start(t);};
+  ({step:()=>noise(420,.06,.12),hit:()=>noise(1500,.18,.4),thud:()=>tone('sine',130,38,.3,.5),clang:()=>tone('square',1250,620,.13,.06),swish:()=>noise(3600,.13,.1),cast:()=>tone('sawtooth',240,900,.28,.06),promo:()=>tone('triangle',420,1300,.6,.16),check:()=>tone('triangle',620,410,.28,.14),crack:()=>noise(2600,.3,.45)})[k]();}catch(e){}}
+
+// ---------------------------------------------------------------------------
+// DIRECTOR: turns chess events into scenes built from clips
+// ---------------------------------------------------------------------------
+const chest=u=>V3(u.pos.x,.72*u.h,u.pos.z);
+const hand=(u,n='wep',l=0)=>{u.root.updateMatrixWorld(true);return u.j[n].localToWorld(V3(0,0,l));};
+const awayFrom=(a,b)=>{const d=b.clone().sub(a).setY(0);return d.lengthSq()<1e-6?V3(0,0,1):d.normalize();};
+function face(u,p,d=.16){const t=Math.atan2(p.x-u.pos.x,p.z-u.pos.z),s=u.yaw;let q=((t-s+Math.PI*3)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+  if(Math.abs(q)<.02)return Promise.resolve();return tween(d+Math.abs(q)*.05,x=>u.yaw=s+q*ease(x));}
+const home=u=>face(u,V3(u.pos.x,0,u.pos.z+(u.color==='w'?-1:1)));
+const PACE={P:2.6,N:3,B:3.6,R:2.7,Q:4,K:1.9};
+async function walk(u,to,k=1){const from=u.pos.clone(),d=from.distanceTo(to);if(d<.01)return;await face(u,to);u.loop('walk.'+u.role);
+  const heavy=u.role==='R'||u.role==='K';let n=0,T=d/(PACE[u.role]*k*(d>3?1.35:1));
+  await tween(T,x=>{u.pos.lerpVectors(from,to,x);const s=Math.floor(x*T/(CLIPS['walk.'+u.role].dur/2));if(s>n){n=s;sfx('step');if(heavy)burst(V3(u.pos.x,.03,u.pos.z),arena().light,2,.8,.07,1);}});u.loop('idle');}
+async function leap(u,to,opt={}){const from=u.pos.clone();await face(u,to);await u.play('leapUp');sfx('swish');dust(from,8);u.play(opt.air||'leapAir');
+  await tween(.6,x=>{u.pos.lerpVectors(from,to,x);u.pos.y=Math.sin(x*Math.PI)*1.35;});u.pos.y=0;if(!opt.quiet){sfx('thud');dust(to,8);await u.play('land');}}
+
+async function defeat(v,style,dir){
+  const c=army(v.color);
+  v.fallen=true;
+  if(style==='shatter'){sfx('crack');v.root.updateMatrixWorld(true);
+    for(const n in v.j){const o=v.j[n];if(!o.isMesh)continue;const m=new T3.Mesh(o.geometry,MAT);m.castShadow=true;o.matrixWorld.decompose(m.position,m.quaternion,m.scale);fxGroup.add(m);
+      bits.push({m,sc:m.scale.clone(),t:0,d:1.5+Math.random()*.4,g:9,w:V3(Math.random()*14-7,Math.random()*14-7,Math.random()*14-7),v:dir.clone().multiplyScalar(1.2+Math.random()*1.8).add(V3(Math.random()*2-1,2+Math.random()*2.4,Math.random()*2-1))});}
+    burst(chest(v),c.trim,12,3,.07);v.remove();await wait(.75);return;}
+  if(style==='launch'){sfx('hit');v.loop('death.launch');v.play('death.launch',1);const f=v.pos.clone();shake=Math.max(shake,.12);
+    await tween(1.05,x=>{v.pos.set(f.x+dir.x*x*9,Math.sin(x*2.3)*3.1-x*x*1.6,f.z+dir.z*x*9);if(Math.random()<.4)burst(v.pos,c.trim,1,.4,.08,1);});v.remove();return;}
+  if(style==='squash'){sfx('thud');shake=.2;shock(v.pos);dust(v.pos,16);}
+  const p=v.play('death.'+style);
+  if(style!=='squash')wait({crumple:.75,topple:.7,spinfall:1}[style]).then(()=>{sfx('thud');dust(v.pos,8);});
+  await p;await wait(.12);
+  // the fallen figure sinks away so the winner can take the square
+  tween(.35,x=>{v.pos.y=-x*.35;if(x>=1){dust(v.pos,8);v.remove();}});await wait(.12);
+}
+
+// One attack. lethal=false is the opening blow that gets dodged, blocked or parried.
+async function strike(a,v,kind,lethal,style,sp=1){
+  const A=army(a.color),dir=awayFrom(a.pos,v.pos);
+  const land=async()=>{if(lethal){sparks(chest(v),A.glow);sfx('hit');shake=Math.max(shake,a.role==='R'||a.role==='K'?.2:.08);await defeat(v,style,dir);}
+    else{const o=OPENING[v.role];if(o!=='dodge'){sparks(chest(v));sfx('clang');}else sfx('swish');await v.play(o);}};
+  if(kind==='leap'){
+    const d=a.pos.distanceTo(v.pos),to=v.pos.clone().addScaledVector(dir,-Math.min(.55,d*.5));
+    await leap(a,to,{air:'atk.N.air',quiet:true});const p=a.play('atk.N.leap',sp);await wait(.1/sp);shock(v.pos);sfx('thud');await Promise.all([p,land()]);return;}
+  if(kind==='ranged'&&a.role==='Q'){
+    if(!lethal){const p=a.play('atk.Q.throw',sp);await wait(.32/sp);sfx('swish');await projectile('blade',hand(a,'foreL'),chest(v),A.metal,.02);await Promise.all([p,land()]);return;}
+    await a.play('atk.Q.crouch',sp);sfx('swish');const f=a.pos.clone(),to=v.pos.clone().addScaledVector(dir,-.5);let n=0;const p=a.play('atk.Q.ranged',1.2*sp);
+    await tween(.1+f.distanceTo(to)*.022,x=>{a.pos.lerpVectors(f,to,x);for(let i=0;i<3;i++)burst(V3(a.pos.x,.25+i*.3,a.pos.z),A.glow,1,.25,.15,0);});
+    await Promise.all([p,land()]);return;}
+  if(kind==='ranged'){
+    const c=CLIPS[`atk.${a.role}.ranged`],p=a.play(`atk.${a.role}.ranged`,sp);if(a.role==='B')sfx('cast');await wait(c.hit/sp);
+    if(a.role==='B')await projectile('bolt',hand(a,'wep',.7),chest(v),A.glow,.03);
+    else{sfx('swish');await projectile('block',hand(a,'foreL'),chest(v),A.trim,.13);burst(chest(v),A.trim,10,2.6,.1);}
+    await Promise.all([p,land()]);return;}
+  const n=`atk.${a.role}.close`,c=CLIPS[n],p=a.play(n,sp);wait(Math.max(0,c.hit-.12)/sp).then(()=>sfx('swish'));await wait(c.hit/sp);
+  if(a.role==='R')shock(v.pos);await Promise.all([p,land()]);
+}
+
+// A whole capture scene. kind: close | ranged | leap | passant
+async function fight(a,v,kind,opt={}){
+  const id=`${opt.mate?'mate':'cap'}.${a.role}.${opt.mate?'':v.role+'.'}${kind}`,full=opt.full??S.battles==='full',sp=full?1:1.5;
+  cast=[a,v];if(full){fightCam(a.pos,v.pos,kind==='ranged'||kind==='leap');}
+  const own=CUSTOM[(a.color==='w'?S.teamW:S.teamB)+':'+id]||CUSTOM[id];
+  if(own)await own(a,v);
+  else{
+    if(kind==='passant'){await walk(a,opt.dest);if(full)fightCam(a.pos,v.pos);await face(a,v.pos);await strike(a,v,'close',true,DEATH.P.P,sp);}
+    else{
+      await Promise.all([face(a,v.pos),full?face(v,a.pos).then(()=>wait(.25)):0]);
+      const dir=awayFrom(a.pos,v.pos),style=DEATH[a.role][v.role];
+      if(kind==='close'){const gap={P:.68,B:.8,R:.72,Q:.72,K:.78}[a.role],to=v.pos.clone().addScaledVector(dir,-gap);await tween(.12,((f)=>x=>a.pos.lerpVectors(f,to,x))(a.pos.clone()));}
+      const open=OPENING[v.role];
+      if(full){if(open==='flinch'||kind==='leap')v.play('flinch');else await strike(a,v,kind,false,'',1.15);}
+      await strike(a,v,kind,true,style,sp);
+    }
+  }
+}
+async function victory(u){if(S.battles==='full'||!stageHidden())await u.play('win.'+u.role);}
+const stageHidden=()=>!stageGroup.visible;
+function endShot(){shot=null;cast=[];}
+
+async function captureScene(a,v,kind,dest,full){
+  await fight(a,v,kind,{dest,full});await walk(a,dest,1.3);if(full??S.battles==='full')await a.play('win.'+a.role);await home(a);endShot();}
+async function mateScene(a,k,kind,full){const back=a.pos.clone();await fight(a,k,kind,{mate:true,full});await a.play('win.'+a.role);if(kind==='leap')await leap(a,back);else await walk(a,back,1.3);endShot();await home(a);}
+async function promoteScene(u,make){sfx('promo');const c=army(u.color).glow,y=u.yaw;glow(u.pos,c);await tween(.4,x=>{u.yaw=y+x*x*12;u.pos.y=x*.35;});
+  const p=u.pos.clone().setY(0);burst(chest(u),c,22,3.2,.08);u.remove();const n=make(p);await dropIn(n,1.2);return n;}
+async function dropIn(u,h=2.4,delay=0){u.root.visible=false;u.pos.y=60;if(delay)await wait(delay);u.pos.y=h;u.root.visible=true;await tween(.28,x=>u.pos.y=h*(1-x*x));u.pos.y=0;sfx('step');burst(V3(u.pos.x,.04,u.pos.z),arena().light,4,1.2,.09,1.4);await u.play('arrive');}
+async function castleScene(k,r,kTo,rTo){const f=r.pos.clone(),inner=k.color==='w'?-.62:.62;cast=[k,r];
+  await Promise.all([walk(k,kTo),(async()=>{await wait(.25);await walk(r,V3(f.x+(rTo.x-f.x)*.25,0,f.z+inner),1.3);await walk(r,V3(rTo.x,0,f.z+inner),1.3);await walk(r,rTo,1.3);})()]);await Promise.all([home(k),home(r)]);cast=[];}
+async function moveScene(u,to){if(u.role==='N')await leap(u,to);else await walk(u,to);await home(u);}
+
+// ---------------------------------------------------------------------------
+// GAME: rules, input, opponent, panels
+// ---------------------------------------------------------------------------
+const E=makeEngine(),$=i=>document.getElementById(i),KEY='battle-board-v1';
+const colorOf=p=>p===p.toUpperCase()?'w':'b';
+let G={states:[E.newState()],moves:[],sans:[],over:null},units={},sel=-1,targets=[],busy=false,cursor=-1,flipped=false,thinkId=0,booted=false;
+const LEVELS=['1, beginner','2, casual','3, steady','4, strong','5, expert'];for(const i of['level','m-level'])$(i).innerHTML=LEVELS.map((n,k)=>`<option value="${k+1}">${n}</option>`).join('');
+const cur=()=>G.states[G.states.length-1];
+const nameOf=(c,r)=>{const A=army(c);return A.names?A.names[r]:NAME[r];};
+const armyName=c=>army(c).name+(mirror()?c==='w'?' (light)':' (dark)':'');
+
+function spawn(color,role,pos,where=gameGroup){const u=new Unit(color,role);u.pos.copy(pos);where.add(u.root);label(u);return u;}
+const glyph={};
+function label(u){if(u.tag){u.root.remove(u.tag);u.tag=null;}if(!S.labels)return;const k=u.color+u.role;
+  if(!glyph[k]){const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle=u.color==='w'?'#fff':'#14131c';x.beginPath();x.arc(48,48,44,0,7);x.fill();x.fillStyle=u.color==='w'?'#14131c':'#fff';x.font='700 58px Figtree,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(u.role,48,52);glyph[k]=new T3.SpriteMaterial({map:new T3.CanvasTexture(c),depthTest:false});}
+  u.tag=new T3.Sprite(glyph[k]);u.tag.scale.setScalar(.34);u.tag.position.y=1.62;u.root.add(u.tag);}
+// Make the figures match the rules state exactly. Runs after every scene, so no animation can desync the board.
+function sync(){const b=cur().b;for(let s=0;s<64;s++){let u=units[s];const p=b[s];
+    if(u&&(!p||!u.alive||u.color!==colorOf(p)||u.role!==p.toUpperCase())){u.remove();u=null;delete units[s];}
+    if(p&&!u)u=units[s]=spawn(colorOf(p),p.toUpperCase(),sqPos(s));
+    if(u){u.pos.copy(sqPos(s));u.root.visible=true;}}
+  const keep=new Set(Object.values(units));for(const o of[...gameGroup.children])if(!keep.has(o.userData.unit))o.userData.unit.remove();
+  moods();marks();}
+function moods(){for(const s in units){const u=units[s];const st=cur();u.loop(+s===sel?'ready':u.role==='K'&&!G.over&&u.color===st.turn&&E.inCheck(st)?'nervous':'idle');}}
+function marks(){
+  markGroup.clear();if(!stageHidden())return;const T=arena(),st=cur();
+  const tile=(s,c,o)=>{const m=new T3.Mesh(new T3.PlaneGeometry(1,1),new T3.MeshBasicMaterial({color:new T3.Color(c).convertSRGBToLinear(),transparent:true,opacity:o,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.copy(sqPos(s)).setY(.006);markGroup.add(m);};
+  const ring=(s,c,a,b)=>{const m=new T3.Mesh(new T3.RingGeometry(a,b,36),new T3.MeshBasicMaterial({color:new T3.Color(c).convertSRGBToLinear(),depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.copy(sqPos(s)).setY(.014);markGroup.add(m);};
+  const l=G.moves[G.moves.length-1];if(l){tile(l.from,T.accent,.3);tile(l.to,T.accent,.45);}
+  if(E.inCheck(st)&&!G.over)ring(st.b.indexOf(st.turn==='w'?'K':'k'),'#ff2d3d',.36,.48);
+  if(sel>=0){tile(sel,T.accent,.75);for(const m of targets)m.captured?ring(m.to,'#ff2d3d',.38,.48):ring(m.to,T.accent,0,.15);}
+  if(cursor>=0)ring(cursor,'#ffffff',.42,.46);
+}
+const human=()=>S.mode==='two'||(S.mode==='cpu'&&cur().turn===S.side);
+function kindOf(m){if(m.flag==='ep')return'passant';if(m.piece.toUpperCase()==='N')return'leap';return Math.max(Math.abs((m.from&7)-(m.to&7)),Math.abs((m.from>>3)-(m.to>>3)))===1?'close':'ranged';}
+
+async function doMove(m){
+  if(busy)return;busy=true;sel=-1;targets=[];cursor=-1;const st=cur(),nx=E.apply(st,m),a=units[m.from],san=E.san(st,m),dest=sqPos(m.to);moods();marks();say();
+  try{
+    if(m.captured){const v=units[m.capSq];if(S.battles==='off'){dust(v.pos);v.remove();await moveScene(a,dest);}else await captureScene(a,v,kindOf(m),dest);delete units[m.capSq];}
+    else if(m.flag.startsWith('castle')){const k=m.flag==='castleK',r0=m.from+(k?3:-4),r1=m.from+(k?1:-1),r=units[r0];await castleScene(a,r,dest,sqPos(r1));delete units[r0];units[r1]=r;}
+    else await moveScene(a,dest);
+    delete units[m.from];units[m.to]=a;
+    if(m.promo)units[m.to]=await promoteScene(a,p=>spawn(a.color,m.promo.toUpperCase(),p));
+  }catch(e){console.error(e);endShot();}
+  G.states.push(nx);G.moves.push(m);G.sans.push(san);
+  const s=E.status(nx);
+  if(s==='check'){sync();sfx('check');const k=nx.b.indexOf(nx.turn==='w'?'K':'k'),at=E.attackers(nx,k,st.turn);if(at.length&&S.battles==='full'){const u=units[at[0]];await face(u,units[k].pos);await u.play('threat');await home(u);}}
+  else if(s==='checkmate'){G.over={win:st.turn,why:'Checkmate'};sync();const kq=nx.b.indexOf(nx.turn==='w'?'K':'k'),at=E.attackers(nx,kq,st.turn);
+    const q=at.includes(m.to)?m.to:at[0],u=units[q],k=units[kq],d=Math.max(Math.abs((q&7)-(kq&7)),Math.abs((q>>3)-(kq>>3)));
+    try{await mateScene(u,k,u.role==='N'?'leap':d===1?'close':'ranged');}catch(e){console.error(e);endShot();}
+    delete units[kq];for(const i in units)wait(Math.random()*.4).then(()=>units[i]&&(units[i].color===st.turn?units[i].loop('cheer'):units[i].play('kneel')));}
+  else if(s!=='play'){G.over={win:null,why:{stalemate:'Stalemate',draw50:'Draw, 50 moves without progress',draw3:'Draw by repetition',drawMaterial:'Draw, not enough pieces'}[s]};sync();
+    for(const c of['K','k']){const u=units[nx.b.indexOf(c)];if(u)u.play(s==='stalemate'&&colorOf(c)===nx.turn?'trapped':'lower');}}
+  else sync();
+  if(G.over)marks();
+  turbo=false;busy=false;save();say();log();next();
+}
+// Two players on one screen: swing the board round to whoever moves next.
+function faceTurn(){if(S.mode!=='two'||!S.turnBoard||G.over)return;const f=cur().turn==='b';if(f!==flipped){flipped=f;orbit.yaw+=180;}}
+function next(){if(!busy&&stageHidden())faceTurn();if(busy||G.over||human()||!stageHidden())return;const id=++thinkId;say();think(cur(),S.level).then(m=>{if(id===thinkId&&m&&!busy&&stageHidden())doMove(m);});}
+// The opponent thinks in a worker so the figures keep moving; without workers it thinks on the page.
+let worker=null,jobs={};
+try{worker=new Worker(URL.createObjectURL(new Blob([makeEngine.toString()+';const E=makeEngine();onmessage=e=>postMessage({id:e.data.id,m:E.best(e.data.s,e.data.l)})'],{type:'text/javascript'})));
+  worker.onmessage=e=>{jobs[e.data.id]&&jobs[e.data.id].r(e.data.m);delete jobs[e.data.id];};worker.onerror=()=>{worker=null;for(const i in jobs)jobs[i].r(E.best(jobs[i].s,Math.min(3,jobs[i].l)));jobs={};};}catch(e){worker=null;}
+let jobN=0;const think=(s,l)=>Promise.all([worker?new Promise(r=>{const id=++jobN;jobs[id]={r,s,l};worker.postMessage({id,s,l});}):new Promise(r=>setTimeout(()=>r(E.best(s,Math.min(3,l))),60)),new Promise(r=>setTimeout(r,350))]).then(x=>x[0]);
+
+// ---- choosing and ordering
+let pendingPromo=null;
+function click(s){
+  if(busy){turbo=true;return;}if(!human()||G.over)return;const st=cur(),p=st.b[s];
+  if(sel>=0){const ms=targets.filter(m=>m.to===s);
+    if(ms.length>1){pendingPromo=ms;$('promo').hidden=false;$('promo').querySelector('button').focus();return;}
+    if(ms.length)return void doMove(ms[0]);
+    if(!p||colorOf(p)!==st.turn){const u=units[sel];if(s!==sel)u.play('refuse');sel=-1;targets=[];moods();marks();return;}}
+  if(p&&colorOf(p)===st.turn&&s!==sel){sel=s;targets=E.legalMoves(st,s);sfx('step');}else{sel=-1;targets=[];}
+  moods();marks();say();
+}
+function choosePromo(r){$('promo').hidden=true;const m=pendingPromo&&pendingPromo.find(x=>x.promo===r);pendingPromo=null;if(m)doMove(m);}
+const ray=new T3.Raycaster();
+function pick(x,y){const r=$('view').getBoundingClientRect();ray.setFromCamera({x:(x-r.left)/r.width*2-1,y:1-(y-r.top)/r.height*2},camera);
+  const sqOf=p=>{const c=Math.floor(p.x+4),w=Math.floor(p.z+4);return c<0||c>7||w<0||w>7?-1:w*8+c;};
+  const f=ray.ray.intersectPlane(new T3.Plane(V3(0,1,0),0),V3()),ground=f?sqOf(f):-1;
+  if(targets.some(m=>m.to===ground))return ground;                       // a marked square always wins
+  const h=ray.intersectObjects(gameGroup.children,true).find(i=>i.object.isMesh);
+  if(h){let o=h.object;while(o&&!o.userData.unit)o=o.parent;if(o)return sqOf(o.position);}return ground;}
+const view=$('view'),ptr=new Map();let drag=0,pinch=0;
+view.addEventListener('pointerdown',e=>{try{view.setPointerCapture(e.pointerId);}catch(_){}ptr.set(e.pointerId,[e.clientX,e.clientY]);drag=ptr.size>1?99:0;if(AC)AC.resume();else if(S.sound)try{AC=new(window.AudioContext||webkitAudioContext)();}catch(_){}});
+view.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];
+  if(ptr.size===1){drag+=Math.abs(dx)+Math.abs(dy);if(drag>9){orbit.yaw-=dx*.35;orbit.pitch=Math.min(86,Math.max(14,orbit.pitch+dy*.28));}}
+  ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d);pinch=d;}});
+const lift=e=>{const had=ptr.delete(e.pointerId);pinch=0;if(had&&e.type==='pointerup'&&drag<=9&&!ptr.size){if(!stageHidden())return;const s=pick(e.clientX,e.clientY);if(busy)turbo=true;else if(s>=0){cursor=-1;click(s);}}};
+view.addEventListener('pointerup',lift);view.addEventListener('pointercancel',lift);
+const zoom=k=>orbit.dist=Math.min(24,Math.max(5,orbit.dist*k));
+view.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.08:.93);},{passive:false});
+view.addEventListener('keydown',e=>{const d={ArrowUp:-8,ArrowDown:8,ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(d){e.preventDefault();if(cursor<0)cursor=sel>=0?sel:flipped?12:52;else{const q=flipped?-d:d,n=cursor+q;if(n>=0&&n<64&&!(Math.abs(q)===1&&(n>>3)!==(cursor>>3)))cursor=n;}marks();const p=cur().b[cursor];$('live').textContent='abcdefgh'[cursor&7]+(8-(cursor>>3))+(p?', '+armyName(colorOf(p))+' '+NAME[p.toUpperCase()]:'');}
+  else if((e.key==='Enter'||e.key===' ')&&cursor>=0){e.preventDefault();const c=cursor;click(c);if(!busy){cursor=c;marks();}}
+  else if(e.key==='Escape'){sel=-1;targets=[];cursor=-1;moods();marks();}});
+
+// ---- panels
+function say(){const st=cur();let t;
+  if(menu)t='Choose your teams';else if(!stageHidden())t='Animation viewer';
+  else if(G.over)t=G.over.win?`${G.over.why}. ${armyName(G.over.win)} win.`:G.over.why;
+  else{const c=E.inCheck(st)&&!busy,who=S.mode==='two'?`Player ${st.turn==='w'?1:2}, `:'';t=S.mode==='cpu'&&!human()&&!busy?`${armyName(st.turn)} are thinking`:`${who}${armyName(st.turn)} to move`;if(busy)t='Tap the board to skip ahead';if(c)t+=', in check';if(sel>=0)t=`${nameOf(st.turn,st.b[sel].toUpperCase())}: ${targets.length?targets.length+(targets.length===1?' move':' moves'):'no moves'}`;}
+  $('say').textContent=t;$('undo').disabled=!G.moves.length;$('resign').disabled=!!G.over;}
+function log(){const o=$('log');o.textContent='';for(let i=0;i<G.sans.length;i+=2){const l=document.createElement('li');l.textContent=G.sans[i]+(G.sans[i+1]?'   '+G.sans[i+1]:'');o.append(l);}if(!G.sans.length)o.innerHTML='<p>No moves yet.</p>';o.scrollTop=1e6;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,moves:G.moves,over:G.over}));}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d)return false;Object.assign(S,d.S);if(!d.S.skill5){S.level={1:2,2:4,3:5}[d.S.level]||3;S.skill5=true;}
+  const old={mannequins:['birch','mahogany','studio'],angels:['angels','demons','furnace'],cops:['cops','robbers','alley'],machines:['humans','machines','lagoon']}[S.theme];
+  if(old&&!d.S.teamW)[S.teamW,S.teamB,S.arena]=old;delete S.theme;for(const k of['teamW','teamB'])if(!TEAMS[S[k]])S[k]='birch';if(!ARENAS[S.arena])S.arena='studio';
+  for(const m of d.moves){const st=cur(),ok=E.legalMoves(st,m.from).find(x=>x.to===m.to&&x.promo===m.promo);if(!ok)break;G.sans.push(E.san(st,ok));G.states.push(E.apply(st,ok));G.moves.push(ok);}
+  if(d.moves.length===G.moves.length)G.over=d.over;return G.moves.length>0;}catch(e){return false;}}
+async function settle(){thinkId++;turbo=true;while(busy)await new Promise(r=>setTimeout(r,15));turbo=false;endShot();}
+function setView(){flipped=(S.mode==='cpu'&&S.side==='b')||(S.mode==='two'&&S.turnBoard&&cur().turn==='b');orbit.yaw=flipped?180:0;orbit.pitch=52;orbit.dist=15;}
+async function newGame(){await settle();await closeStage();thinkId++;G={states:[E.newState()],moves:[],sans:[],over:null};sel=-1;targets=[];for(const s in units){units[s].remove();delete units[s];}setView();save();log();await entrance();next();}
+async function entrance(){busy=true;sync();say();const all=[];for(const s in units){const r=s>>3,c=s&7;all.push(dropIn(units[s],2.4,(r===0||r===7?0:.35)+c*.05));}await Promise.all(all);busy=false;turbo=false;say();}
+async function undo(){if(!G.moves.length)return;await settle();await closeStage();thinkId++;const back=()=>{G.states.pop();G.moves.pop();G.sans.pop();};G.over=null;back();if(S.mode==='cpu'&&!human()&&G.moves.length)back();sel=-1;targets=[];sync();for(const s in units){const u=units[s];u.yaw=u.color==='w'?Math.PI:0;}save();log();say();next();}
+async function resign(){if(G.over||!stageHidden())return;await settle();const c=S.mode==='cpu'?S.side:cur().turn;G.over={win:c==='w'?'b':'w',why:'Surrender'};sel=-1;targets=[];sync();const k=units[cur().b.indexOf(c==='w'?'K':'k')];if(k)k.play('kneel');for(const i in units)if(units[i].color!==c)units[i].loop('cheer');save();say();}
+
+// ---------------------------------------------------------------------------
+// ANIMATION VIEWER: every row of the list can be played on an empty board
+// ---------------------------------------------------------------------------
+const LIST=buildManifest(),TIER={1:'Core',2:'Next',3:'Deluxe'};let playing=0,viewSide='w';
+const put=(c,r,x,z,yaw)=>{const u=spawn(c,r,V3(x,0,z),stageGroup);if(yaw!=null)u.yaw=yaw*RAD;return u;};
+async function openStage(){if(!stageHidden())return;await settle();sel=-1;targets=[];gameGroup.visible=false;stageGroup.visible=true;group=stageGroup;marks();say();$('back').hidden=menu;}
+async function closeStage(){if(stageHidden())return;playing++;turbo=true;await new Promise(r=>setTimeout(r,60));turbo=false;for(const o of[...stageGroup.children])o.userData.unit.remove();endShot();stageGroup.visible=false;gameGroup.visible=true;group=gameGroup;$('back').hidden=true;document.querySelectorAll('.row.on').forEach(x=>x.classList.remove('on'));sync();say();next();}
+async function playRow(id){
+  await openStage();const my=++playing;tasks.length=0;endShot();for(const o of[...stageGroup.children])o.userData.unit.remove();for(const b of bits.splice(0))fxGroup.remove(b.m);fxGroup.clear();turbo=false;
+  document.querySelectorAll('.row').forEach(x=>x.classList.toggle('on',x.dataset.id===id));
+  const c=viewSide,o=c==='w'?'b':'w',f=c==='w'?-1:1,y=c==='w'?180:0,p=id.split('.'),solo=(r='P')=>{const u=put(c,r,.5,.5,y);cast=[u];shot={yaw:c==='w'?145:35,pitch:16,dist:4.3,x:.5,y:.55,z:.5};return u;};
+  const board=()=>{shot=null;};const g=p[0];
+  if(g==='idle')solo(p[1]);
+  else if(g==='ready')solo(p[1]).loop('ready');
+  else if(g==='fidget'){const u=solo(p[1]);await wait(.4);await u.play(id);}
+  else if(g==='move'){const r=p[1],d={P:[0,1],N:[1,2],B:[3,3],R:[0,4],Q:[3,3],K:[1,0]}[r],u=put(c,r,-.5,-f*1.5,y),to=V3(-.5+d[0],0,-f*1.5+f*d[1]);cast=[u];fightCam(u.pos,to,true);await wait(.5);await moveScene(u,to);}
+  else if(id==='turn'){const u=solo('Q');for(let i=1;i<=8;i++){await wait(.25);const a=i*45*RAD+y*RAD;await face(u,V3(.5+Math.sin(a),0,.5+Math.cos(a)));if(my!==playing)return;}}
+  else if(g==='atk'){const r=p[1],k=p[2],u=put(c,r,.5,-f*(k==='close'?.5:1.5),y),v=put(o,'P',k==='leap'?1.5:.5,f*(k==='close'?.5:k==='leap'?.5:2.5),y+180);cast=[u,v];fightCam(u.pos,v.pos,k!=='close');await wait(.6);if(k==='close')u.pos.z+=f*.28;await face(u,v.pos);await strike(u,v,k,true,DEATH[r].P);}
+  else if(g==='def'){const u=solo(p[1]);await wait(.5);sfx('clang');if(p[1]!=='N')sparks(chest(u));await u.play(OPENING[p[1]]);}
+  else if(g==='death'){const u=solo('P');await wait(.6);sparks(chest(u));await defeat(u,p[1],V3(1,0,0));}
+  else if(g==='win'){const u=solo(p[1]);await wait(.4);await u.play(id);}
+  else if(id==='cap.P.P.passant'){const a=put(c,'P',.5,-f*.5,y),v=put(o,'P',1.5,-f*.5,y+180);cast=[a,v];await wait(.4);await captureScene(a,v,'passant',V3(1.5,0,f*.5),true);}
+  else if(g==='cap'||g==='mate'){const mate=g==='mate',r=p[1],vr=mate?'K':p[2],k=p[mate?2:3],diag=r==='P'||r==='B',n=k==='close'?1:4;
+    const a=put(c,r,k==='leap'?-.5:diag?-n/2:.5,-f*(k==='leap'?1:n/2),y),v=put(o,vr,k==='leap'?.5:diag?n/2:.5,f*(k==='leap'?1:n/2),y+180);cast=[a,v];fightCam(a.pos,v.pos,k!=='close');await wait(.6);
+    if(mate)await mateScene(a,v,k,true);else await captureScene(a,v,k,v.pos.clone(),true);}
+  else if(g==='castle'){const z=-f*3.5,K=put(c,'K',.5,z,y),k=p[1]==='K',R=put(c,'R',k?3.5:-3.5,z,y);cast=[K,R];shot={yaw:c==='w'?0:180,pitch:32,dist:8,x:0,y:.4,z:z+f*.6};await wait(.5);await castleScene(K,R,V3(k?2.5:-1.5,0,z),V3(k?1.5:-.5,0,z));}
+  else if(g==='promo'){const u=solo('P');await wait(.4);const n=await promoteScene(u,q=>{const x=put(c,p[1],q.x,q.z,y);cast=[x];return x;});await n.play('win.'+p[1]);}
+  else if(id==='refuse'){const u=solo('P');await wait(.4);await u.play('refuse');}
+  else if(id==='king.check')solo('K').loop('nervous');
+  else if(id==='threat'){const u=solo('Q');await wait(.4);await u.play('threat');}
+  else if(id==='king.resign'){const u=solo('K');await wait(.4);await u.play('kneel');}
+  else if(id==='draw.stalemate'){const u=solo('K');await wait(.3);await u.play('trapped');}
+  else if(id==='draw.agree'){const a=put(c,'K',.5,-f*.7,y),b=put(o,'K',.5,f*.7,y+180);cast=[a,b];fightCam(a.pos,b.pos);await wait(.4);await Promise.all([a.play('lower'),b.play('lower')]);}
+  else if(g==='army'){board();const all=[];'RNBQKBNR'.split('').forEach((r,i)=>{all.push(put(c,r,i-3.5,-f*3.5,y),put(c,'P',i-3.5,-f*2.5,y));});
+    if(p[1]==='enter')await Promise.all(all.map((u,i)=>dropIn(u,2.4,(i%2)*.35+(i>>1)*.06)));else all.forEach(u=>wait(.2+Math.random()*.4).then(()=>p[1]==='win'?u.loop('cheer'):u.play('kneel')));}
+  else if(g==='fx'){const A=army(c),a=V3(-2,.8,0),b=V3(2,.8,0);shot={yaw:0,pitch:24,dist:7.5,x:0,y:.6,z:0};await wait(.6);
+    for(let i=0;i<3;i++){if(my!==playing)return;({bolt:()=>projectile('bolt',a,b,A.glow,.03).then(()=>sparks(b,A.glow)),block:()=>projectile('block',a,b,A.trim,.13).then(()=>burst(b,A.trim,10,2.6,.1)),blade:()=>projectile('blade',a,b,A.metal,.02).then(()=>sparks(b)),
+      trail:()=>tween(.3,x=>{for(let j=0;j<3;j++)burst(V3(-2+4*x,.25+j*.3,0),A.glow,1,.25,.15,0);}),spark:()=>sparks(V3(0,.7,0)),shock:()=>shock(V3()),dust:()=>dust(V3(),16),glow:()=>glow(V3(),A.glow)})[p[1]]();await wait(1.1);}}
+  else if(id==='cam.turn'){orbit.pitch=45;shot={yaw:0,pitch:45,dist:12,x:0,y:.2,z:0};put('w','K',.5,3,180);put('b','K',.5,-3,0);cast=[];await wait(1);shot={...shot,yaw:180};await wait(1.6);if(my===playing)shot={...shot,yaw:360};}
+  else if(g==='cam'){const far=p[1]==='wide'?2.5:.5,a=put(c,'Q',.5,-f*far,y),b=put(o,'R',.5,f*far,y+180);shot=null;cast=[a,b];await wait(.8);if(p[1]==='shake'){fightCam(a.pos,b.pos);await wait(.6);shake=.35;}else fightCam(a.pos,b.pos,p[1]==='wide');}
+}
+let tier=0,find='';
+function drawList(){const q=find.toLowerCase(),rows=LIST.filter(r=>(!tier||r.tier===tier)&&(!q||(r.name+r.what+r.group+r.id).toLowerCase().includes(q)));$('count').textContent=`${rows.length} of ${LIST.length} animations`;
+  let g='',h='';for(const r of rows){if(r.group!==g){g=r.group;h+=`<h3>${g} <span>${rows.filter(x=>x.group===g).length}</span></h3>`;}h+=`<button class="row" data-id="${r.id}"><b>${r.name}</b><i class="t${r.tier}">${TIER[r.tier]}</i><small>${r.what}</small></button>`;}
+  $('rows').innerHTML=h||'<p>Nothing matches. Clear the search or pick All.</p>';}
+$('rows').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)playRow(b.dataset.id);});
+$('find').addEventListener('input',e=>{find=e.target.value;drawList();});
+$('tiers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tier=+b.dataset.t;[...$('tiers').children].forEach(x=>x.setAttribute('aria-pressed',x===b));drawList();});
+$('swap').onclick=()=>{viewSide=viewSide==='w'?'b':'w';$('swap').textContent='Acting side: '+armyName(viewSide);const on=document.querySelector('.row.on');if(on)playRow(on.dataset.id);};
+
+// ---------------------------------------------------------------------------
+// START MENU: who plays, which team on each side, which arena. The board behind
+// it shows both armies live. Nothing changes in the running game until Start.
+// ---------------------------------------------------------------------------
+let menu=false,before=null;const MENU={mode:0,side:0,level:0,arena:0,turnBoard:0};
+function swatch(A){return`<i style="background:linear-gradient(90deg,${A.skin} 34%,${A.cloth} 34% 67%,${A.trim} 67%)"></i>`;}
+function drawMenu(){
+  for(const c of['w','b']){const k=c==='w'?'teamW':'teamB',N=army(c).names;
+    $('t-'+c).innerHTML=Object.keys(TEAMS).map(t=>`<button class="team" data-c="${c}" data-t="${t}" aria-pressed="${S[k]===t}">${swatch(c==='b'&&t===S.teamW?recolor(t):TEAMS[t])}${TEAMS[t].name}</button>`).join('');
+    $('h-'+c).textContent=(S.mode==='two'?c==='w'?'Player 1':'Player 2':S.mode==='watch'?'Computer':S.side===c?'You':'Computer')+(c==='w'?', light side, moves first':', dark side');
+    $('n-'+c).textContent=N?ROLES.map(r=>N[r]).join(', '):'Pawn, Knight, Bishop, Rook, Queen, King';}
+  for(const k in MENU){const e=$('m-'+k);if(e.type==='checkbox')e.checked=S[k];else e.value=String(S[k]);}
+  $('w-side').hidden=S.mode!=='cpu';$('w-level').hidden=S.mode==='two';$('w-turn').hidden=S.mode!=='two';
+  const n=Object.keys(TEAMS).length;$('pairs').textContent=`${n} teams, ${n*n} possible matchups`;}
+function preview(only){for(const o of[...stageGroup.children]){const u=o.userData.unit;if(!only||only.includes(u.color))u.remove();}
+  for(const c of only||['w','b'])for(let i=0;i<16;i++){const back=i<8,u=spawn(c,back?'RNBQKBNR'[i]:'P',V3(i%8-3.5,0,(c==='w'?1:-1)*(back?3.5:2.5)),stageGroup);dropIn(u,1.6,(i%8)*.035+(back?0:.12)).then(()=>{if(menu&&u.alive)u.loop('cheer');return wait(1.6);}).then(()=>{if(u.alive)u.loop('idle');});}
+  cast=[];shot={yaw:shot?shot.yaw:52,pitch:32,dist:17,x:0,y:.2,z:0};}
+async function openMenu(){if(menu)return;if(!stageHidden())await closeStage();menu=true;before={...S};await openStage();if(!menu)return;buildWorld();drawMenu();preview();say();}
+async function cancelMenu(){if(!menu)return;menu=false;const b=before;turbo=true;tasks.length=0;turbo=false;Object.assign(S,b);buildWorld();await closeStage();showOpts();}
+async function startGame(){menu=false;tasks.length=0;document.body.dataset.panel='';$('p-start').hidden=true;size();showOpts();await newGame();}
+$('p-start').addEventListener('click',e=>{const b=e.target.closest('.team');if(!b)return;const m=mirror();S[b.dataset.c==='w'?'teamW':'teamB']=b.dataset.t;const id=b.dataset.c+b.dataset.t;drawMenu();document.querySelector(`.team[data-c="${id[0]}"][data-t="${id.slice(1)}"]`).focus({preventScroll:true});preview(m!==mirror()?null:[id[0]]);});
+for(const k in MENU)$('m-'+k).addEventListener('change',e=>{S[k]=e.target.type==='checkbox'?e.target.checked:k==='level'?+e.target.value:e.target.value;if(k==='arena')buildWorld();drawMenu();});
+$('m-swap').onclick=()=>{[S.teamW,S.teamB]=[S.teamB,S.teamW];drawMenu();preview();};
+$('m-random').onclick=()=>{const T=Object.keys(TEAMS),A=Object.keys(ARENAS),any=l=>l[Math.random()*l.length|0];S.teamW=any(T);do S.teamB=any(T);while(S.teamB===S.teamW);S.arena=any(A);buildWorld();drawMenu();preview();};
+$('m-start').onclick=startGame;$('m-arena').innerHTML=$('arena').innerHTML=Object.keys(ARENAS).map(k=>`<option value="${k}">${ARENAS[k].name}</option>`).join('');
+
+async function panel(n){const same=document.body.dataset.panel===n;if(menu&&(same||n!=='start'))await cancelMenu();document.body.dataset.panel=same?'':n;['start','list','options','moves'].forEach(p=>{$('p-'+p).hidden=same||p!==n;$('b-'+p).setAttribute('aria-expanded',!same&&p===n);});if(n==='start'&&!same)await openMenu();else if(same||n!=='list')await closeStage();size();}
+['start','list','options','moves'].forEach(p=>{$('b-'+p).onclick=()=>panel(p);});document.querySelectorAll('.close').forEach(b=>b.onclick=()=>panel(document.body.dataset.panel));
+$('undo').onclick=undo;$('resign').onclick=resign;$('back').onclick=()=>{document.body.dataset.panel==='list'?panel('list'):closeStage();};
+$('flip').onclick=()=>{flipped=!flipped;orbit.yaw+=180;};
+$('promo').onclick=e=>{const b=e.target.closest('button');if(b)choosePromo(b.dataset.r);};
+const opts={arena:1,level:1,battles:1,speed:1,turnBoard:1,rings:1,labels:1,sound:1};
+function showOpts(){for(const k in opts){const e=$(k);if(e.type==='checkbox')e.checked=S[k];else e.value=String(S[k]);}$('level').disabled=S.mode==='two';$('swap').textContent='Acting side: '+armyName(viewSide);}
+for(const k in opts)$(k).addEventListener('change',async e=>{const v=e.target.type==='checkbox'?e.target.checked:e.target.value;S[k]=k==='level'||k==='speed'?+v:v;
+  if(k==='arena')buildWorld();if(k==='rings')for(const s in units)units[s].ring.visible=v;
+  if(k==='labels')for(const s in units)label(units[s]);
+  showOpts();save();say();moods();marks();next();});
+
+// ---- main loop
+function size(){const r=$('stage').getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/Math.max(1,r.height);camera.updateProjectionMatrix();}
+new ResizeObserver(size).observe($('stage'));
+let last=0,fid=8;
+function step(real){const dt=real*(turbo?14:S.speed);runTasks(dt);for(const g of[gameGroup,stageGroup])if(g.visible)for(const o of[...g.children])o.userData.unit.update(dt);
+  fid-=real;if(fid<0){fid=4+Math.random()*6;if(!busy&&!G.over&&stageHidden()&&!calm){const k=Object.values(units).filter(u=>u.base==='idle'&&!u.done);const u=k[Math.random()*k.length|0];if(u)u.play('fidget.'+u.role);}}
+  if(menu&&shot&&!calm)shot.yaw+=real*5;
+  drift(real);if(props)props.visible=!shot||menu;
+  updateBits(dt);updateCamera(turbo?.05:real);clearView();renderer.render(scene,camera);}
+function frame(t){const d=Math.min(.05,(t-last)/1000||0);last=t;step(d);if(!window.__hold)requestAnimationFrame(frame);}
+const resumed=load();buildWorld();showOpts();drawList();setView();Object.assign(now,{yaw:orbit.yaw-35,pitch:30,dist:22});size();log();
+if(resumed)sync();requestAnimationFrame(frame);
+if(resumed){say();next();}else{sync();panel('start');}
+if(document.fonts)document.fonts.ready.then(buildWorld);
+
+</script><script src="/visits.js" async></script>
+</body></html>
