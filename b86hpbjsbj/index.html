@@ -22,6 +22,7 @@ addEventListener("hashchange",()=>location.reload());
     const key=await crypto.subtle.importKey("raw",dec(k),"AES-GCM",false,["decrypt"]);
     const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:dec(IV)},key,dec(CT));
     const html=new TextDecoder().decode(pt);
+    if(document.readyState!=="complete") await new Promise(r=>addEventListener("load",r,{once:true}));
     document.open(); document.write(html); document.close();
   }catch(e){ document.getElementById("m").textContent="This link isn't valid."; }
 })();
